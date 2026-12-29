@@ -1,5 +1,5 @@
 /**
- * Hydra Astrolabe - Phase 7 Bootstrap
+ * Hydra Astrolabe - Phase 8 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
@@ -7,17 +7,21 @@ import { DIFFICULTIES, getDifficultyConfig } from './difficulty.js';
 import { RingControls } from './controls.js';
 import { generatePuzzle, countAlignedRings, isRingAligned } from './puzzleGenerator.js';
 import { HydraManager } from './hydraManager.js';
+import { calculateLevelScore } from './scoring.js';
 
 const state = {
   difficulty: 'easy',
   level: 1,
   constellationName: "Hydra's Fang",
   score: 0,
+  combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 7,
+  phase: 8,
   selectedRing: 0,
   victory: false,
+  gameOver: false,
+  gameOverReason: '',
   rings: [],
 };
 
@@ -35,7 +39,7 @@ function selectRing(index) {
 }
 
 function rotateRingStep(index, deltaDeg) {
-  if (state.victory) return;
+  if (state.victory || state.gameOver) return;
   const ring = state.rings[index];
   if (!ring) return;
 
@@ -43,23 +47,53 @@ function rotateRingStep(index, deltaDeg) {
   state.moves += 1;
   hydra.onMove(state.rings);
 
-  checkVictory();
+  checkRoundOutcome();
   renderRingSelector();
   updateHUD();
 }
 
-function checkVictory() {
+function triggerGameOver(reason) {
+  if (state.gameOver || state.victory) return;
+  state.gameOver = true;
+  state.gameOverReason = reason;
+  state.combo = 0;
+
+  const goBanner = document.getElementById('gameover-banner');
+  const goSub = document.getElementById('gameover-subtitle');
+  if (goBanner) goBanner.classList.remove('hidden');
+  if (goSub) goSub.textContent = reason;
+  updateHUD();
+}
+
+function checkRoundOutcome() {
+  const cfg = getDifficultyConfig(state.difficulty);
   const alignedCount = countAlignedRings(state.rings);
   const allAligned = state.rings.length > 0 && alignedCount === state.rings.length;
-  state.victory = allAligned;
 
-  const banner = document.getElementById('victory-banner');
-  const subtitle = document.getElementById('victory-subtitle');
-  if (banner) {
-    banner.classList.toggle('hidden', !allAligned);
+  if (allAligned && !state.victory) {
+    state.victory = true;
+    const breakdown = calculateLevelScore({
+      difficulty: state.difficulty,
+      moves: state.moves,
+      moveLimit: cfg.moveLimit,
+      timeLeft: state.timeLeft,
+      combo: state.combo,
+    });
+    state.score += breakdown.total;
+    state.combo += 1;
+
+    const banner = document.getElementById('victory-banner');
+    const subtitle = document.getElementById('victory-subtitle');
+    if (banner) banner.classList.remove('hidden');
+    if (subtitle) {
+      subtitle.textContent =
+        `+${breakdown.total} pts (Base ${breakdown.basePoints} + Precision ${breakdown.precisionBonus} + Time ${breakdown.timeBonus}, ×${breakdown.comboMult.toFixed(2)})`;
+    }
+    return;
   }
-  if (subtitle && allAligned) {
-    subtitle.textContent = `${state.constellationName} solved in ${state.moves} moves!`;
+
+  if (!allAligned && state.moves >= cfg.moveLimit) {
+    triggerGameOver(`Move limit (${cfg.moveLimit}) reached before full alignment.`);
   }
 }
 
@@ -92,9 +126,16 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
   state.timeLeft = cfg.timeLimit;
   state.selectedRing = 0;
   state.victory = false;
+  state.gameOver = false;
+  state.gameOverReason = '';
   state.rings = puzzle.rings;
 
   hydra.reset(cfg.id, cfg.hydraHeads);
+
+  const vBanner = document.getElementById('victory-banner');
+  const goBanner = document.getElementById('gameover-banner');
+  if (vBanner) vBanner.classList.add('hidden');
+  if (goBanner) goBanner.classList.add('hidden');
 
   if (renderer) {
     renderer.setRings(state.rings);
@@ -103,7 +144,6 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
     renderer.setSelectedRing(0);
   }
 
-  checkVictory();
   renderRingSelector();
   updateHUD();
 }
@@ -113,12 +153,22 @@ function updateHUD() {
   const alignedCount = countAlignedRings(state.rings);
   const activeHeads = hydra.getActiveCount();
   const maxCharge = hydra.getMaxCharge();
+  const displayTime = Math.max(0, Math.ceil(state.timeLeft));
+  const comboMult = 1 + Math.min(state.combo, 5) * 0.25;
 
   document.getElementById('hud-difficulty').textContent = cfg.label;
-  document.getElementById('hud-score').textContent = String(state.score);
-  document.getElementById('hud-moves').textContent = `${state.moves} / ${cfg.moveLimit}`;
-  document.getElementById('hud-time').textContent = `${state.timeLeft}s`;
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+
+  const movesEl = document.getElementById('hud-moves');
+  movesEl.textContent = `${state.moves} / ${cfg.moveLimit}`;
+  movesEl.classList.toggle('danger', cfg.moveLimit - state.moves <= 5 && !state.victory);
+
+  const timeEl = document.getElementById('hud-time');
+  timeEl.textContent = `${displayTime}s`;
+  timeEl.classList.toggle('danger', displayTime <= 15 && !state.victory);
+
   document.getElementById('hud-heads').textContent = `${activeHeads} / ${cfg.hydraHeads}`;
+  document.getElementById('hud-combo').textContent = `${comboMult.toFixed(2)}x`;
   document.getElementById('hud-phase').textContent = `${state.phase} / 22`;
 
   const ccwBtn = document.getElementById('btn-rotate-ccw');
@@ -126,9 +176,15 @@ function updateHUD() {
   if (ccwBtn) ccwBtn.textContent = `↺ -${cfg.rotationStep}°`;
   if (cwBtn) cwBtn.textContent = `+${cfg.rotationStep}° ↻`;
 
-  document.getElementById('status-message').textContent = state.victory
-    ? `Phase 7 — ${state.constellationName} ALIGNED! Starlight beams locked!`
-    : `Phase 7 — ${cfg.label} | Beams: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
+  const statusEl = document.getElementById('status-message');
+  if (state.victory) {
+    statusEl.textContent = `Phase 8 — ${state.constellationName} ALIGNED! Score: ${state.score.toLocaleString()}`;
+  } else if (state.gameOver) {
+    statusEl.textContent = `Phase 8 — GAME OVER: ${state.gameOverReason}`;
+  } else {
+    statusEl.textContent =
+      `Phase 8 — ${cfg.label} | Beams: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
+  }
 }
 
 function bindDifficultyButtons() {
@@ -139,6 +195,8 @@ function bindDifficultyButtons() {
       if (!selected || !DIFFICULTIES[selected]) return;
 
       state.level = 1;
+      state.score = 0;
+      state.combo = 0;
       buttons.forEach((b) => b.classList.toggle('active', b === btn));
       applyDifficulty(selected);
     });
@@ -150,6 +208,7 @@ function bindRotateButtons() {
   const cwBtn = document.getElementById('btn-rotate-cw');
   const newBtn = document.getElementById('btn-new-puzzle');
   const nextBtn = document.getElementById('btn-next-puzzle');
+  const retryBtn = document.getElementById('btn-retry-puzzle');
 
   if (ccwBtn) {
     ccwBtn.addEventListener('click', () => {
@@ -167,6 +226,7 @@ function bindRotateButtons() {
 
   if (newBtn) {
     newBtn.addEventListener('click', () => {
+      state.combo = 0;
       applyDifficulty(state.difficulty, false);
     });
   }
@@ -174,6 +234,12 @@ function bindRotateButtons() {
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       applyDifficulty(state.difficulty, true);
+    });
+  }
+
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      applyDifficulty(state.difficulty, false);
     });
   }
 }
@@ -186,6 +252,13 @@ function init() {
 
     let hudAccum = 0;
     renderer.setOnFrame((dt) => {
+      if (!state.victory && !state.gameOver) {
+        state.timeLeft = Math.max(0, state.timeLeft - dt);
+        if (state.timeLeft <= 0) {
+          triggerGameOver('Time expired before full alignment.');
+        }
+      }
+
       hydra.update(dt, state.rings);
       hudAccum += dt;
       if (hudAccum >= 0.25) {

@@ -47,8 +47,12 @@
           <span id="hud-heads" class="hud-value">3</span>
         </div>
         <div class="hud-stat">
+          <span class="hud-label">Combo</span>
+          <span id="hud-combo" class="hud-value">1.00x</span>
+        </div>
+        <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">7 / 22</span>
+          <span id="hud-phase" class="hud-value">8 / 22</span>
         </div>
       </section>
 
@@ -59,6 +63,13 @@
           <p id="victory-subtitle">All starlight beams reached the outer dial.</p>
           <button type="button" id="btn-next-puzzle" class="ctrl-btn ctrl-btn-gold">
             Next Constellation &#8594;
+          </button>
+        </div>
+        <div id="gameover-banner" class="victory-banner gameover-banner hidden" role="alert" aria-live="assertive">
+          <h2>&#9888; Hydra Awakened!</h2>
+          <p id="gameover-subtitle">You ran out of time or moves.</p>
+          <button type="button" id="btn-retry-puzzle" class="ctrl-btn ctrl-btn-crimson">
+            &#8635; Retry Constellation
           </button>
         </div>
       </section>
