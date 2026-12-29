@@ -4,6 +4,8 @@
  * and the central Hydra core with high-DPI support.
  */
 
+import { isRingAligned } from './puzzleGenerator.js';
+
 const CONSTELLATIONS = [
   { glyph: '♈', name: 'Aries' },
   { glyph: '♉', name: 'Taurus' },
@@ -162,6 +164,7 @@ export class AstrolabeRenderer {
 
     this.drawOuterDial(cx, cy, maxRadius);
     this.drawConstellationMarkers(cx, cy, maxRadius * 0.91);
+    this.drawTargetBeacons(cx, cy, maxRadius);
     this.drawConcentricRings(cx, cy, maxRadius);
     this.drawHydraCore(cx, cy, maxRadius * 0.22);
   }
@@ -253,6 +256,53 @@ export class AstrolabeRenderer {
     ctx.restore();
   }
 
+  drawTargetBeacons(cx, cy, maxRadius) {
+    const { ctx, rings, time } = this;
+    if (!rings.length) return;
+
+    const pulse = 1 + Math.sin(time * 4) * 0.18;
+
+    rings.forEach((ring, idx) => {
+      const rad = ((ring.targetAngle - 90) * Math.PI) / 180;
+      const ringR = this.getRingRadius(idx);
+      const outerR = maxRadius * 0.85;
+      const aligned = isRingAligned(ring);
+
+      const x1 = cx + Math.cos(rad) * ringR;
+      const y1 = cy + Math.sin(rad) * ringR;
+      const x2 = cx + Math.cos(rad) * outerR;
+      const y2 = cy + Math.sin(rad) * outerR;
+
+      ctx.save();
+      // Subtle guide ray from ring radius to outer beacon
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = aligned ? 'rgba(52, 211, 153, 0.55)' : 'rgba(245, 196, 81, 0.22)';
+      ctx.setLineDash(aligned ? [] : [4, 5]);
+      ctx.lineWidth = aligned ? 2 : 1.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Glowing target star beacon on outer rim
+      const bx = cx + Math.cos(rad) * maxRadius;
+      const by = cy + Math.sin(rad) * maxRadius;
+
+      ctx.beginPath();
+      ctx.arc(bx, by, (aligned ? 7.5 : 6) * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = aligned ? 'rgba(52, 211, 153, 0.28)' : 'rgba(245, 196, 81, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = aligned ? '#34d399' : ring.color;
+      ctx.shadowColor = aligned ? '#34d399' : ring.color;
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
   drawConcentricRings(cx, cy, maxRadius) {
     const { ctx, rings, selectedRingIndex } = this;
     const count = rings.length;
@@ -265,20 +315,21 @@ export class AstrolabeRenderer {
     rings.forEach((ring, idx) => {
       const r = maxR - idx * step;
       const isSelected = idx === selectedRingIndex;
+      const aligned = isRingAligned(ring);
       const rad = ((ring.angle - 90) * Math.PI) / 180;
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rad);
 
-      // Ring body
+      // Ring body (highlighted if selected or aligned)
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = isSelected ? 4 : 2.5;
-      if (isSelected) {
-        ctx.shadowColor = ring.color;
-        ctx.shadowBlur = 12;
+      ctx.strokeStyle = aligned ? '#34d399' : ring.color;
+      ctx.lineWidth = aligned ? 4.5 : isSelected ? 4 : 2.5;
+      if (aligned || isSelected) {
+        ctx.shadowColor = aligned ? '#34d399' : ring.color;
+        ctx.shadowBlur = aligned ? 16 : 12;
       }
       ctx.stroke();
       ctx.shadowBlur = 0;

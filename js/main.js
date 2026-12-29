@@ -1,21 +1,20 @@
 /**
- * Hydra Astrolabe - Phase 4 Bootstrap
+ * Hydra Astrolabe - Phase 5 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
-import {
-  DIFFICULTIES,
-  getDifficultyConfig,
-  createRingsForDifficulty,
-} from './difficulty.js';
+import { DIFFICULTIES, getDifficultyConfig } from './difficulty.js';
 import { RingControls } from './controls.js';
+import { generatePuzzle, countAlignedRings, isRingAligned } from './puzzleGenerator.js';
 
 const state = {
   difficulty: 'easy',
+  level: 1,
+  constellationName: "Hydra's Fang",
   score: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 4,
+  phase: 5,
   selectedRing: 0,
   rings: [],
 };
@@ -38,6 +37,7 @@ function rotateRingStep(index, deltaDeg) {
 
   ring.desiredAngle = ((ring.desiredAngle + deltaDeg) % 360 + 360) % 360;
   state.moves += 1;
+  renderRingSelector();
   updateHUD();
 }
 
@@ -47,10 +47,11 @@ function renderRingSelector() {
 
   container.innerHTML = '';
   state.rings.forEach((ring, idx) => {
+    const aligned = isRingAligned(ring);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `ring-pill${idx === state.selectedRing ? ' active' : ''}`;
-    btn.innerHTML = `<span class="ring-dot" style="background:${ring.color}"></span>Ring ${idx + 1}`;
+    btn.innerHTML = `<span class="ring-dot" style="background:${aligned ? '#34d399' : ring.color}"></span>Ring ${idx + 1}${aligned ? ' ✓' : ''}`;
     btn.addEventListener('click', () => selectRing(idx));
     container.appendChild(btn);
   });
@@ -58,11 +59,14 @@ function renderRingSelector() {
 
 function applyDifficulty(difficultyKey) {
   const cfg = getDifficultyConfig(difficultyKey);
+  const puzzle = generatePuzzle(cfg.id, state.level);
+
   state.difficulty = cfg.id;
+  state.constellationName = puzzle.constellationName;
   state.moves = 0;
   state.timeLeft = cfg.timeLimit;
   state.selectedRing = 0;
-  state.rings = createRingsForDifficulty(cfg.id);
+  state.rings = puzzle.rings;
 
   if (renderer) {
     renderer.setRings(state.rings);
@@ -76,8 +80,8 @@ function applyDifficulty(difficultyKey) {
 
 function updateHUD() {
   const cfg = getDifficultyConfig(state.difficulty);
-  const activeRing = state.rings[state.selectedRing];
-  const activeAngle = activeRing ? Math.round(activeRing.desiredAngle) : 0;
+  const alignedCount = countAlignedRings(state.rings);
+  const allAligned = alignedCount === state.rings.length && state.rings.length > 0;
 
   document.getElementById('hud-difficulty').textContent = cfg.label;
   document.getElementById('hud-score').textContent = String(state.score);
@@ -91,8 +95,9 @@ function updateHUD() {
   if (ccwBtn) ccwBtn.textContent = `↺ -${cfg.rotationStep}°`;
   if (cwBtn) cwBtn.textContent = `+${cfg.rotationStep}° ↻`;
 
-  document.getElementById('status-message').textContent =
-    `Phase 4 — ${cfg.label} | Ring ${state.selectedRing + 1} (${activeAngle}°) | Drag, Arrow/WASD, or buttons`;
+  document.getElementById('status-message').textContent = allAligned
+    ? `Phase 5 — ${state.constellationName} ALIGNED! (${alignedCount}/${state.rings.length})`
+    : `Phase 5 — ${cfg.label} | ${state.constellationName} | Aligned: ${alignedCount}/${state.rings.length}`;
 }
 
 function bindDifficultyButtons() {
@@ -111,6 +116,7 @@ function bindDifficultyButtons() {
 function bindRotateButtons() {
   const ccwBtn = document.getElementById('btn-rotate-ccw');
   const cwBtn = document.getElementById('btn-rotate-cw');
+  const newBtn = document.getElementById('btn-new-puzzle');
 
   if (ccwBtn) {
     ccwBtn.addEventListener('click', () => {
@@ -123,6 +129,12 @@ function bindRotateButtons() {
     cwBtn.addEventListener('click', () => {
       const cfg = getDifficultyConfig(state.difficulty);
       rotateRingStep(state.selectedRing, cfg.rotationStep);
+    });
+  }
+
+  if (newBtn) {
+    newBtn.addEventListener('click', () => {
+      applyDifficulty(state.difficulty);
     });
   }
 }
