@@ -11,6 +11,7 @@ import { calculateLevelScore } from './scoring.js';
 import { getWaveProfile } from './waveSystem.js';
 import { ShieldSystem } from './shieldSystem.js';
 import { PowerUpManager } from './powerUps.js';
+import { SoundEngine } from './soundEngine.js';
 
 const state = {
   difficulty: 'easy',
@@ -21,7 +22,7 @@ const state = {
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 12,
+  phase: 13,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -33,6 +34,7 @@ let renderer = null;
 const hydra = new HydraManager();
 const shield = new ShieldSystem();
 const powerUps = new PowerUpManager();
+const sound = new SoundEngine();
 
 function selectRing(index) {
   if (index < 0 || index >= state.rings.length) return;
@@ -63,14 +65,16 @@ function rotateRingStep(index, deltaDeg) {
 
   state.rings.forEach((r, i) => {
     const nowAligned = isRingAligned(r);
-    if (!prevAligned[i] && nowAligned && renderer) {
-      renderer.triggerRingAlignBurst(i);
+    if (!prevAligned[i] && nowAligned) {
+      if (renderer) renderer.triggerRingAlignBurst(i);
+      sound.playAlignChime(i);
     }
     if (state.waveProfile.lockOnAlign && nowAligned) {
       r.locked = true;
     }
   });
 
+  sound.playRotateClick(index);
   state.moves += 1;
   if (!powerUps.isFrozen()) {
     hydra.onMove(state.rings);
@@ -86,6 +90,7 @@ function triggerGameOver(reason) {
   state.gameOver = true;
   state.gameOverReason = reason;
   state.combo = 0;
+  sound.playGameOver();
 
   const goBanner = document.getElementById('gameover-banner');
   const goSub = document.getElementById('gameover-subtitle');
@@ -102,6 +107,7 @@ function checkRoundOutcome() {
   if (allAligned && !state.victory) {
     state.victory = true;
     if (renderer) renderer.triggerVictoryBurst();
+    sound.playVictoryChord();
     const breakdown = calculateLevelScore({
       difficulty: state.difficulty,
       moves: state.moves,
@@ -261,12 +267,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 12 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 13 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 12 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 13 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 12 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 13 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -315,6 +321,7 @@ function bindActionButtons() {
   if (shieldBtn) {
     shieldBtn.addEventListener('click', () => {
       if (!state.victory && !state.gameOver && shield.activate()) {
+        sound.playShieldActivate();
         updateHUD();
       }
     });
@@ -323,6 +330,7 @@ function bindActionButtons() {
   if (freezeBtn) {
     freezeBtn.addEventListener('click', () => {
       if (!state.victory && !state.gameOver && powerUps.useFreeze()) {
+        sound.playRelicActivate('freeze');
         updateHUD();
       }
     });
@@ -333,6 +341,8 @@ function bindActionButtons() {
       if (state.victory || state.gameOver) return;
       const alignedIdx = powerUps.useAutoAlign(state.rings, state.selectedRing);
       if (alignedIdx !== -1) {
+        sound.playRelicActivate('align');
+        sound.playAlignChime(alignedIdx);
         if (renderer) renderer.triggerRingAlignBurst(alignedIdx);
         if (state.waveProfile.lockOnAlign) {
           state.rings[alignedIdx].locked = true;
@@ -347,6 +357,7 @@ function bindActionButtons() {
   if (severBtn) {
     severBtn.addEventListener('click', () => {
       if (!state.victory && !state.gameOver && powerUps.useHydraSever(hydra, shield)) {
+        sound.playRelicActivate('sever');
         updateHUD();
       }
     });
@@ -355,7 +366,10 @@ function bindActionButtons() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !state.victory && !state.gameOver) {
       e.preventDefault();
-      if (shield.activate()) updateHUD();
+      if (shield.activate()) {
+        sound.playShieldActivate();
+        updateHUD();
+      }
     }
   });
 
@@ -398,6 +412,9 @@ function init() {
           }
 
           const strikes = hydra.update(dt, state.rings);
+          if (strikes > 0) {
+            sound.playHydraStrike();
+          }
           for (let s = 0; s < strikes; s++) {
             shield.applyStrike(state.difficulty);
           }
