@@ -13,6 +13,7 @@ import { ShieldSystem } from './shieldSystem.js';
 import { PowerUpManager } from './powerUps.js';
 import { SoundEngine } from './soundEngine.js';
 import { getAlignmentHint, bindTutorialModal } from './tutorial.js';
+import { loadRecords, recordVictory, resetRecords } from './storage.js';
 
 const state = {
   difficulty: 'easy',
@@ -23,7 +24,7 @@ const state = {
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 15,
+  phase: 16,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -121,13 +122,22 @@ function checkRoundOutcome() {
     state.score += earned;
     state.combo += 1;
 
+    const clearTimeSec = state.waveProfile.effectiveTimeLimit - state.timeLeft;
+    const { isNewBest } = recordVictory({
+      difficulty: state.difficulty,
+      score: state.score,
+      level: state.level,
+      clearTimeSec,
+    });
+
     const banner = document.getElementById('victory-banner');
     const subtitle = document.getElementById('victory-subtitle');
     if (banner) banner.classList.remove('hidden');
     if (subtitle) {
       const milestoneTag = milestoneBonus ? ` + Milestone ${milestoneBonus}` : '';
+      const bestTag = isNewBest ? ' ★ NEW BEST!' : '';
       subtitle.textContent =
-        `+${earned} pts (Base ${breakdown.basePoints} + Precision ${breakdown.precisionBonus} + Time ${breakdown.timeBonus}${milestoneTag}, ×${breakdown.comboMult.toFixed(2)})`;
+        `+${earned} pts (Base ${breakdown.basePoints} + Precision ${breakdown.precisionBonus} + Time ${breakdown.timeBonus}${milestoneTag}, ×${breakdown.comboMult.toFixed(2)})${bestTag}`;
     }
     return;
   }
@@ -268,12 +278,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 15 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 16 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 15 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 16 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 15 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 16 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -435,6 +445,55 @@ function bindAudioControls() {
   }
 }
 
+function renderLeaderboard() {
+  const tbody = document.getElementById('records-tbody');
+  if (!tbody) return;
+  const records = loadRecords();
+  const labels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+  tbody.innerHTML = ['easy', 'medium', 'hard']
+    .map((key) => {
+      const r = records[key];
+      const fastest = r.fastestClearSec === null ? '—' : `${r.fastestClearSec}s`;
+      return `<tr>
+        <td>${labels[key]}</td>
+        <td>${r.bestScore.toLocaleString()}</td>
+        <td>Lv ${r.highestLevel}</td>
+        <td>${fastest}</td>
+        <td>${r.clears}</td>
+      </tr>`;
+    })
+    .join('');
+}
+
+function bindLeaderboardModal() {
+  const modal = document.getElementById('leaderboard-modal');
+  const openBtn = document.getElementById('btn-leaderboard');
+  const closeBtn = document.getElementById('btn-close-leaderboard');
+  const doneBtn = document.getElementById('btn-done-leaderboard');
+  const resetBtn = document.getElementById('btn-reset-records');
+  if (!modal) return;
+
+  const open = () => {
+    renderLeaderboard();
+    modal.classList.remove('hidden');
+  };
+  const close = () => modal.classList.add('hidden');
+
+  if (openBtn) openBtn.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (doneBtn) doneBtn.addEventListener('click', close);
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      resetRecords();
+      renderLeaderboard();
+    });
+  }
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+}
+
 function init() {
   const canvas = document.getElementById('astrolabe-canvas');
   if (canvas) {
@@ -488,6 +547,7 @@ function init() {
   bindActionButtons();
   bindAudioControls();
   bindTutorialModal();
+  bindLeaderboardModal();
 }
 
 document.addEventListener('DOMContentLoaded', init);

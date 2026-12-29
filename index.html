@@ -36,6 +36,9 @@
           value="60"
           aria-label="Master Volume"
         />
+        <button type="button" id="btn-leaderboard" class="audio-btn" title="High Score Leaderboard">
+          &#127942; Records
+        </button>
         <button type="button" id="btn-help" class="audio-btn" title="How to Play">
           ? How to Play
         </button>
@@ -78,7 +81,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">15 / 22</span>
+          <span id="hud-phase" class="hud-value">16 / 22</span>
         </div>
       </section>
 
@@ -168,6 +171,33 @@
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-start-playing" class="ctrl-btn ctrl-btn-gold">Got It — Play!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="leaderboard-title">&#127942; Celestial Records</h2>
+        <button type="button" id="btn-close-leaderboard" class="modal-close" aria-label="Close Records">&times;</button>
+      </div>
+      <div class="modal-body">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>Difficulty</th>
+              <th>Best Score</th>
+              <th>Max Level</th>
+              <th>Fastest Clear</th>
+              <th>Clears</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button type="button" id="btn-reset-records" class="ctrl-btn ctrl-btn-crimson">Reset Records</button>
+        <button type="button" id="btn-done-leaderboard" class="ctrl-btn ctrl-btn-gold">Close</button>
       </div>
     </div>
   </div>
