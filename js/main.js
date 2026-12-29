@@ -12,6 +12,7 @@ import { getWaveProfile } from './waveSystem.js';
 import { ShieldSystem } from './shieldSystem.js';
 import { PowerUpManager } from './powerUps.js';
 import { SoundEngine } from './soundEngine.js';
+import { getAlignmentHint, bindTutorialModal } from './tutorial.js';
 
 const state = {
   difficulty: 'easy',
@@ -22,7 +23,7 @@ const state = {
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 14,
+  phase: 15,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -267,12 +268,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 14 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 15 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 14 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 15 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 14 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 15 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -296,6 +297,7 @@ function bindActionButtons() {
   const ccwBtn = document.getElementById('btn-rotate-ccw');
   const cwBtn = document.getElementById('btn-rotate-cw');
   const shieldBtn = document.getElementById('btn-shield');
+  const hintBtn = document.getElementById('btn-hint');
   const newBtn = document.getElementById('btn-new-puzzle');
   const nextBtn = document.getElementById('btn-next-puzzle');
   const retryBtn = document.getElementById('btn-retry-puzzle');
@@ -323,6 +325,17 @@ function bindActionButtons() {
       if (!state.victory && !state.gameOver && shield.activate()) {
         sound.playShieldActivate();
         updateHUD();
+      }
+    });
+  }
+
+  if (hintBtn) {
+    hintBtn.addEventListener('click', () => {
+      if (state.victory || state.gameOver) return;
+      const hint = getAlignmentHint(state.rings);
+      if (hint) {
+        selectRing(hint.ringIndex);
+        document.getElementById('status-message').textContent = hint.message;
       }
     });
   }
@@ -474,6 +487,7 @@ function init() {
   bindDifficultyButtons();
   bindActionButtons();
   bindAudioControls();
+  bindTutorialModal();
 }
 
 document.addEventListener('DOMContentLoaded', init);

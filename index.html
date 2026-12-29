@@ -23,7 +23,7 @@
         <button type="button" class="diff-btn" data-difficulty="hard">Hard</button>
       </nav>
 
-      <div class="audio-controls" aria-label="Audio Controls">
+      <div class="audio-controls" aria-label="Audio &amp; Help Controls">
         <button type="button" id="btn-mute" class="audio-btn" title="Mute / Unmute Audio">
           &#128266; Sound On
         </button>
@@ -36,6 +36,9 @@
           value="60"
           aria-label="Master Volume"
         />
+        <button type="button" id="btn-help" class="audio-btn" title="How to Play">
+          ? How to Play
+        </button>
       </div>
     </header>
 
@@ -75,7 +78,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">14 / 22</span>
+          <span id="hud-phase" class="hud-value">15 / 22</span>
         </div>
       </section>
 
@@ -109,6 +112,9 @@
           <button type="button" id="btn-shield" class="ctrl-btn ctrl-btn-shield" title="Activate Astral Shield (Space)">
             &#128737; Shield Ready
           </button>
+          <button type="button" id="btn-hint" class="ctrl-btn" title="Highlight next ring to rotate">
+            &#128161; Hint
+          </button>
           <button type="button" id="btn-new-puzzle" class="ctrl-btn ctrl-btn-gold" title="Generate a new solvable puzzle">
             &#10023; New Puzzle
           </button>
@@ -132,8 +138,38 @@
     </main>
 
     <footer class="bottom-bar">
-      <span id="status-message">Phase 4 active — Drag rings, use Arrow/WASD keys, or click controls.</span>
+      <span id="status-message">Phase 15 active — Click "? How to Play" for a quick guide.</span>
     </footer>
+  </div>
+
+  <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tutorial-title">&#10023; How to Play Hydra Astrolabe</h2>
+        <button type="button" id="btn-close-tutorial" class="modal-close" aria-label="Close Tutorial">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-item">
+          <h3>1. Align Concentric Rings</h3>
+          <p>Drag rings directly on the astrolabe, use <strong>Arrow / WASD</strong> keys, press <strong>1–5</strong>, or click the on-screen rotate buttons to align each ring's golden notch with its outer target beacon.</p>
+        </div>
+        <div class="guide-item">
+          <h3>2. Channel Starlight Beams</h3>
+          <p>When a ring aligns, its starlight ray pierces through to the outer dial and turns emerald green. Align all rings before moves or time run out.</p>
+        </div>
+        <div class="guide-item">
+          <h3>3. Silence the Hydra &amp; Defend</h3>
+          <p>Misaligned rings let orbiting Hydra heads charge up and strike your Astral HP. Press <strong>Space</strong> or <strong>Shield Ready</strong> to block 80% of incoming strike damage.</p>
+        </div>
+        <div class="guide-item">
+          <h3>4. Use Celestial Relics</h3>
+          <p>Spend <strong>Starlight Freeze</strong> (pauses timer &amp; Hydra), <strong>Auto-Align</strong> (snaps one ring), and <strong>Hydra Sever</strong> (drains Hydra charges &amp; heals +15% HP) strategically each level.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-start-playing" class="ctrl-btn ctrl-btn-gold">Got It — Play!</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>
