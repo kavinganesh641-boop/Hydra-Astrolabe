@@ -1,0 +1,319 @@
+/**
+ * Hydra Astrolabe - Canvas Rendering Engine (Phase 2)
+ * Renders concentric rotating rings, degree ticks, constellation markers,
+ * and the central Hydra core with high-DPI support.
+ */
+
+const CONSTELLATIONS = [
+  { glyph: '♈', name: 'Aries' },
+  { glyph: '♉', name: 'Taurus' },
+  { glyph: '♊', name: 'Gemini' },
+  { glyph: '♋', name: 'Cancer' },
+  { glyph: '♌', name: 'Leo' },
+  { glyph: '♍', name: 'Virgo' },
+  { glyph: '♎', name: 'Libra' },
+  { glyph: '♏', name: 'Scorpius' },
+  { glyph: '♐', name: 'Sagittarius' },
+  { glyph: '♑', name: 'Capricornus' },
+  { glyph: '♒', name: 'Aquarius' },
+  { glyph: '♓', name: 'Pisces' },
+];
+
+export class AstrolabeRenderer {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   */
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.rings = [];
+    this.selectedRingIndex = 0;
+    this.rafId = null;
+    this.time = 0;
+
+    this._onResize = () => this.resize();
+    window.addEventListener('resize', this._onResize);
+    this.resize();
+  }
+
+  /**
+   * Resize canvas to match container with devicePixelRatio scaling.
+   */
+  resize() {
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+
+    const rect = parent.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(300, Math.floor(rect.width));
+    const height = Math.max(380, Math.floor(rect.height));
+
+    this.canvas.width = width * dpr;
+    this.canvas.height = height * dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    this.width = width;
+    this.height = height;
+    this.cx = width / 2;
+    this.cy = height / 2;
+    this.maxRadius = Math.min(width, height) * 0.43;
+  }
+
+  /**
+   * @param {Array<{angle: number, targetAngle: number, color: string, speed?: number}>} rings
+   */
+  setRings(rings) {
+    this.rings = rings;
+  }
+
+  /**
+   * @param {number} index
+   */
+  setSelectedRing(index) {
+    this.selectedRingIndex = index;
+  }
+
+  start() {
+    if (this.rafId !== null) return;
+    let last = performance.now();
+
+    const loop = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      this.time += dt;
+
+      // Subtle ambient preview drift in Phase 2
+      for (const ring of this.rings) {
+        if (ring.idleSpeed) {
+          ring.angle = (ring.angle + ring.idleSpeed * dt) % 360;
+        }
+      }
+
+      this.render();
+      this.rafId = requestAnimationFrame(loop);
+    };
+
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  stop() {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    window.removeEventListener('resize', this._onResize);
+  }
+
+  render() {
+    const { ctx, width, height, cx, cy, maxRadius } = this;
+    if (!ctx || !maxRadius) return;
+
+    ctx.clearRect(0, 0, width, height);
+
+    this.drawOuterDial(cx, cy, maxRadius);
+    this.drawConstellationMarkers(cx, cy, maxRadius * 0.91);
+    this.drawConcentricRings(cx, cy, maxRadius);
+    this.drawHydraCore(cx, cy, maxRadius * 0.22);
+  }
+
+  drawOuterDial(cx, cy, radius) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Outer celestial rim
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(110, 193, 255, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Degree ticks every 5 degrees
+    for (let deg = 0; deg < 360; deg += 5) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const isMajor = deg % 30 === 0;
+      const isMedium = deg % 15 === 0 && !isMajor;
+
+      const inner = radius - (isMajor ? 14 : isMedium ? 9 : 5);
+      const x1 = Math.cos(rad) * inner;
+      const y1 = Math.sin(rad) * inner;
+      const x2 = Math.cos(rad) * radius;
+      const y2 = Math.sin(rad) * radius;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = isMajor
+        ? 'rgba(245, 196, 81, 0.85)'
+        : isMedium
+          ? 'rgba(92, 225, 230, 0.5)'
+          : 'rgba(147, 164, 196, 0.28)';
+      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.stroke();
+
+      if (isMajor) {
+        const labelR = radius + 14;
+        ctx.fillStyle = 'rgba(238, 244, 255, 0.7)';
+        ctx.font = '600 10px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${deg}°`, Math.cos(rad) * labelR, Math.sin(rad) * labelR);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  drawConstellationMarkers(cx, cy, radius) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Subtle zodiac guide ring
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(245, 196, 81, 0.14)';
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    CONSTELLATIONS.forEach((item, i) => {
+      const deg = i * 30;
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const x = Math.cos(rad) * radius;
+      const y = Math.sin(rad) * radius;
+
+      // Star node
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 196, 81, 0.85)';
+      ctx.fill();
+
+      // Constellation glyph slightly inward
+      const gx = Math.cos(rad) * (radius - 16);
+      const gy = Math.sin(rad) * (radius - 16);
+      ctx.fillStyle = 'rgba(147, 164, 196, 0.75)';
+      ctx.font = '12px "Segoe UI Symbol", "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.glyph, gx, gy);
+    });
+
+    ctx.restore();
+  }
+
+  drawConcentricRings(cx, cy, maxRadius) {
+    const { ctx, rings, selectedRingIndex } = this;
+    const count = rings.length;
+    if (count === 0) return;
+
+    const minR = maxRadius * 0.31;
+    const maxR = maxRadius * 0.77;
+    const step = count > 1 ? (maxR - minR) / (count - 1) : 0;
+
+    rings.forEach((ring, idx) => {
+      const r = maxR - idx * step;
+      const isSelected = idx === selectedRingIndex;
+      const rad = ((ring.angle - 90) * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rad);
+
+      // Ring body
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = isSelected ? 4 : 2.5;
+      if (isSelected) {
+        ctx.shadowColor = ring.color;
+        ctx.shadowBlur = 12;
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Internal ring ticks every 30 deg
+      for (let a = 0; a < 360; a += 30) {
+        const aRad = (a * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(aRad) * (r - 5), Math.sin(aRad) * (r - 5));
+        ctx.lineTo(Math.cos(aRad) * (r + 5), Math.sin(aRad) * (r + 5));
+        ctx.strokeStyle = 'rgba(238, 244, 255, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Alignment notch / starlight gate at local 0 deg (top before rotation)
+      ctx.beginPath();
+      ctx.arc(0, -r, isSelected ? 7 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#070b14';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#f5c451';
+      ctx.stroke();
+
+      // Inner glowing pip inside notch
+      ctx.beginPath();
+      ctx.arc(0, -r, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#f5c451';
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  drawHydraCore(cx, cy, coreRadius) {
+    const { ctx, time } = this;
+    const pulse = 1 + Math.sin(time * 2.5) * 0.06;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Outer arcane glow
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, coreRadius * 1.45);
+    grad.addColorStop(0, 'rgba(255, 92, 122, 0.55)');
+    grad.addColorStop(0.55, 'rgba(245, 196, 81, 0.22)');
+    grad.addColorStop(1, 'rgba(7, 11, 20, 0)');
+
+    ctx.beginPath();
+    ctx.arc(0, 0, coreRadius * 1.45, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // 7-pointed Hydra tendril sigil
+    const heads = 7;
+    ctx.beginPath();
+    for (let i = 0; i < heads * 2; i++) {
+      const r = (i % 2 === 0 ? coreRadius * 0.95 : coreRadius * 0.42) * pulse;
+      const a = (i * Math.PI) / heads - Math.PI / 2 + time * 0.2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 92, 122, 0.28)';
+    ctx.strokeStyle = '#ff5c7a';
+    ctx.lineWidth = 1.8;
+    ctx.fill();
+    ctx.stroke();
+
+    // Central core eye
+    ctx.beginPath();
+    ctx.arc(0, 0, coreRadius * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = '#070b14';
+    ctx.fill();
+    ctx.strokeStyle = '#f5c451';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 9px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HYDRA', 0, 0);
+
+    ctx.restore();
+  }
+}

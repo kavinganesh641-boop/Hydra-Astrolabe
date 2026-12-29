@@ -147,7 +147,7 @@ body {
 
 .astrolabe-viewport {
   flex: 1;
-  min-height: 400px;
+  min-height: 460px;
   background: var(--surface-glass);
   border: 1px solid var(--border-glow);
   border-radius: 18px;
@@ -158,56 +158,10 @@ body {
   overflow: hidden;
 }
 
-.astrolabe-placeholder {
-  position: relative;
-  width: 320px;
-  height: 320px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.orbital-ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 2px dashed rgba(92, 225, 230, 0.35);
-}
-
-.ring-outer {
-  width: 300px;
-  height: 300px;
-}
-
-.ring-mid {
-  width: 220px;
-  height: 220px;
-  border-color: rgba(245, 196, 81, 0.45);
-}
-
-.ring-inner {
-  width: 140px;
-  height: 140px;
-  border-color: rgba(255, 92, 122, 0.45);
-}
-
-.core-emblem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  text-align: center;
-}
-
-.core-title {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  color: var(--accent-gold);
-}
-
-.core-status {
-  font-size: 0.8rem;
-  color: var(--text-muted);
+#astrolabe-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .bottom-bar {
