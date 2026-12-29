@@ -38,7 +38,7 @@ const state = {
   moves: 0,
   relicsUsed: 0,
   timeLeft: 120,
-  phase: 21,
+  phase: 22,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -337,13 +337,13 @@ function updateHUD() {
   setText(dom['btn-rotate-cw'], `+${cfg.rotationStep}° ↻`);
 
   if (state.victory) {
-    setText(dom['status-message'], `Phase 21 — Lv ${state.level} ${state.constellationName} CLEARED!`);
+    setText(dom['status-message'], `v1.0.0 — Lv ${state.level} ${state.constellationName} CLEARED!`);
   } else if (state.gameOver) {
-    setText(dom['status-message'], `Phase 21 — GAME OVER: ${state.gameOverReason}`);
+    setText(dom['status-message'], `v1.0.0 — GAME OVER: ${state.gameOverReason}`);
   } else {
     setText(
       dom['status-message'],
-      `Phase 21 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`
+      `v1.0.0 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`
     );
   }
 }
