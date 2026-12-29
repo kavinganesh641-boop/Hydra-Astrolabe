@@ -41,20 +41,20 @@ export function countAlignedRings(rings) {
 
 /**
  * Generates a guaranteed-solvable astrolabe puzzle for the given difficulty and level.
+ * Uses reverse scrambling so even coupled-ring waves remain 100% solvable.
  * @param {string} difficultyKey
  * @param {number} level
+ * @param {[number, number] | null} coupledPair
  */
-export function generatePuzzle(difficultyKey, level = 1) {
+export function generatePuzzle(difficultyKey, level = 1, coupledPair = null) {
   const cfg = getDifficultyConfig(difficultyKey);
   const step = cfg.rotationStep;
   const totalSteps = Math.floor(360 / step);
   const rings = [];
 
-  // Pick a primary target sector and spread/offset per ring based on difficulty
   const baseTargetStep = Math.floor(Math.random() * totalSteps);
 
   for (let i = 0; i < cfg.ringCount; i++) {
-    // Easy shares closer target angles; Medium/Hard spread targets across the dial
     const spread =
       cfg.id === 'easy'
         ? (i % 2 === 0 ? 0 : 1)
@@ -65,22 +65,39 @@ export function generatePuzzle(difficultyKey, level = 1) {
     const targetStep = (baseTargetStep + spread) % totalSteps;
     const targetAngle = normalizeAngle(targetStep * step);
 
-    // Scramble starting angle at least 2 steps away from targetAngle
-    const minOffset = 2;
-    const maxOffset = Math.max(minOffset + 1, totalSteps - 2);
-    const offsetSteps = minOffset + Math.floor(Math.random() * (maxOffset - minOffset + 1));
-    const startAngle = normalizeAngle((targetStep + offsetSteps) * step);
-
     rings.push({
       index: i,
-      angle: startAngle,
-      desiredAngle: startAngle,
+      angle: targetAngle,
+      desiredAngle: targetAngle,
       targetAngle,
       color: cfg.ringColors[i % cfg.ringColors.length],
       rotationSpeed: cfg.rotationSpeed,
       step,
+      locked: false,
     });
   }
+
+  // Scramble by applying valid random step moves in reverse
+  const scrambleMoves = cfg.ringCount * 3 + level;
+  for (let m = 0; m < scrambleMoves; m++) {
+    const idx = m % cfg.ringCount;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const delta = dir * step;
+    rings[idx].desiredAngle = normalizeAngle(rings[idx].desiredAngle + delta);
+
+    if (coupledPair && idx === coupledPair[0] && rings[coupledPair[1]]) {
+      rings[coupledPair[1]].desiredAngle = normalizeAngle(rings[coupledPair[1]].desiredAngle + delta);
+    }
+  }
+
+  // Ensure at least one ring starts unaligned
+  if (rings.every((r) => isRingAligned(r)) && rings.length > 0) {
+    rings[0].desiredAngle = normalizeAngle(rings[0].desiredAngle + step * 2);
+  }
+
+  rings.forEach((r) => {
+    r.angle = r.desiredAngle;
+  });
 
   const constellationName = CONSTELLATION_TITLES[(level - 1 + Math.floor(Math.random() * CONSTELLATION_TITLES.length)) % CONSTELLATION_TITLES.length];
 

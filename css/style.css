@@ -208,6 +208,11 @@ body {
   box-shadow: 0 0 10px rgba(245, 196, 81, 0.2);
 }
 
+.ring-pill.locked {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
 .ring-dot {
   width: 10px;
   height: 10px;

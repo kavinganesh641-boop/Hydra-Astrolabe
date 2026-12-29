@@ -1,5 +1,5 @@
 /**
- * Hydra Astrolabe - Phase 8 Bootstrap
+ * Hydra Astrolabe - Phase 9 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
@@ -8,16 +8,18 @@ import { RingControls } from './controls.js';
 import { generatePuzzle, countAlignedRings, isRingAligned } from './puzzleGenerator.js';
 import { HydraManager } from './hydraManager.js';
 import { calculateLevelScore } from './scoring.js';
+import { getWaveProfile } from './waveSystem.js';
 
 const state = {
   difficulty: 'easy',
   level: 1,
+  waveProfile: getWaveProfile('easy', 1),
   constellationName: "Hydra's Fang",
   score: 0,
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 8,
+  phase: 9,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -41,9 +43,26 @@ function selectRing(index) {
 function rotateRingStep(index, deltaDeg) {
   if (state.victory || state.gameOver) return;
   const ring = state.rings[index];
-  if (!ring) return;
+  if (!ring || ring.locked) return;
 
   ring.desiredAngle = ((ring.desiredAngle + deltaDeg) % 360 + 360) % 360;
+
+  // Apply coupled-ring wave modifier if active
+  const pair = state.waveProfile.coupledPair;
+  if (pair && index === pair[0]) {
+    const partner = state.rings[pair[1]];
+    if (partner && !partner.locked) {
+      partner.desiredAngle = ((partner.desiredAngle + deltaDeg) % 360 + 360) % 360;
+    }
+  }
+
+  // Lock aligned rings on milestone waves if enabled
+  if (state.waveProfile.lockOnAlign) {
+    state.rings.forEach((r) => {
+      if (isRingAligned(r)) r.locked = true;
+    });
+  }
+
   state.moves += 1;
   hydra.onMove(state.rings);
 
@@ -66,7 +85,7 @@ function triggerGameOver(reason) {
 }
 
 function checkRoundOutcome() {
-  const cfg = getDifficultyConfig(state.difficulty);
+  const moveLimit = state.waveProfile.effectiveMoveLimit;
   const alignedCount = countAlignedRings(state.rings);
   const allAligned = state.rings.length > 0 && alignedCount === state.rings.length;
 
@@ -75,25 +94,28 @@ function checkRoundOutcome() {
     const breakdown = calculateLevelScore({
       difficulty: state.difficulty,
       moves: state.moves,
-      moveLimit: cfg.moveLimit,
+      moveLimit,
       timeLeft: state.timeLeft,
       combo: state.combo,
     });
-    state.score += breakdown.total;
+    const milestoneBonus = state.waveProfile.milestoneBonus;
+    const earned = breakdown.total + milestoneBonus;
+    state.score += earned;
     state.combo += 1;
 
     const banner = document.getElementById('victory-banner');
     const subtitle = document.getElementById('victory-subtitle');
     if (banner) banner.classList.remove('hidden');
     if (subtitle) {
+      const milestoneTag = milestoneBonus ? ` + Milestone ${milestoneBonus}` : '';
       subtitle.textContent =
-        `+${breakdown.total} pts (Base ${breakdown.basePoints} + Precision ${breakdown.precisionBonus} + Time ${breakdown.timeBonus}, ×${breakdown.comboMult.toFixed(2)})`;
+        `+${earned} pts (Base ${breakdown.basePoints} + Precision ${breakdown.precisionBonus} + Time ${breakdown.timeBonus}${milestoneTag}, ×${breakdown.comboMult.toFixed(2)})`;
     }
     return;
   }
 
-  if (!allAligned && state.moves >= cfg.moveLimit) {
-    triggerGameOver(`Move limit (${cfg.moveLimit}) reached before full alignment.`);
+  if (!allAligned && state.moves >= moveLimit) {
+    triggerGameOver(`Move limit (${moveLimit}) reached before full alignment.`);
   }
 }
 
@@ -106,8 +128,9 @@ function renderRingSelector() {
     const aligned = isRingAligned(ring);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `ring-pill${idx === state.selectedRing ? ' active' : ''}`;
-    btn.innerHTML = `<span class="ring-dot" style="background:${aligned ? '#34d399' : ring.color}"></span>Ring ${idx + 1}${aligned ? ' ✓' : ''}`;
+    btn.className = `ring-pill${idx === state.selectedRing ? ' active' : ''}${ring.locked ? ' locked' : ''}`;
+    const lockIcon = ring.locked ? ' 🔒' : aligned ? ' ✓' : '';
+    btn.innerHTML = `<span class="ring-dot" style="background:${aligned ? '#34d399' : ring.color}"></span>Ring ${idx + 1}${lockIcon}`;
     btn.addEventListener('click', () => selectRing(idx));
     container.appendChild(btn);
   });
@@ -118,12 +141,15 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
   if (advanceLevel) {
     state.level += 1;
   }
-  const puzzle = generatePuzzle(cfg.id, state.level);
+
+  const wave = getWaveProfile(cfg.id, state.level);
+  const puzzle = generatePuzzle(cfg.id, state.level, wave.coupledPair);
 
   state.difficulty = cfg.id;
+  state.waveProfile = wave;
   state.constellationName = puzzle.constellationName;
   state.moves = 0;
-  state.timeLeft = cfg.timeLimit;
+  state.timeLeft = wave.effectiveTimeLimit;
   state.selectedRing = 0;
   state.victory = false;
   state.gameOver = false;
@@ -150,9 +176,9 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
 
 function updateHUD() {
   const cfg = getDifficultyConfig(state.difficulty);
+  const moveLimit = state.waveProfile.effectiveMoveLimit;
   const alignedCount = countAlignedRings(state.rings);
   const activeHeads = hydra.getActiveCount();
-  const maxCharge = hydra.getMaxCharge();
   const displayTime = Math.max(0, Math.ceil(state.timeLeft));
   const comboMult = 1 + Math.min(state.combo, 5) * 0.25;
 
@@ -160,14 +186,16 @@ function updateHUD() {
   document.getElementById('hud-score').textContent = state.score.toLocaleString();
 
   const movesEl = document.getElementById('hud-moves');
-  movesEl.textContent = `${state.moves} / ${cfg.moveLimit}`;
-  movesEl.classList.toggle('danger', cfg.moveLimit - state.moves <= 5 && !state.victory);
+  movesEl.textContent = `${state.moves} / ${moveLimit}`;
+  movesEl.classList.toggle('danger', moveLimit - state.moves <= 5 && !state.victory);
 
   const timeEl = document.getElementById('hud-time');
   timeEl.textContent = `${displayTime}s`;
   timeEl.classList.toggle('danger', displayTime <= 15 && !state.victory);
 
   document.getElementById('hud-heads').textContent = `${activeHeads} / ${cfg.hydraHeads}`;
+  document.getElementById('hud-level').textContent =
+    `Lv ${state.level}${state.waveProfile.isMilestone ? ' ★' : ''}`;
   document.getElementById('hud-combo').textContent = `${comboMult.toFixed(2)}x`;
   document.getElementById('hud-phase').textContent = `${state.phase} / 22`;
 
@@ -178,12 +206,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 8 — ${state.constellationName} ALIGNED! Score: ${state.score.toLocaleString()}`;
+    statusEl.textContent = `Phase 9 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 8 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 9 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 8 — ${cfg.label} | Beams: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
+      `Phase 9 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
