@@ -48,17 +48,29 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">3 / 22</span>
+          <span id="hud-phase" class="hud-value">4 / 22</span>
         </div>
       </section>
 
       <section class="astrolabe-viewport" aria-label="Astrolabe Board">
         <canvas id="astrolabe-canvas" aria-label="Hydra Astrolabe Canvas"></canvas>
       </section>
+
+      <section class="controls-bar" aria-label="Ring Rotation Controls">
+        <div id="ring-selector" class="ring-selector" role="group" aria-label="Select Ring"></div>
+        <div class="rotate-actions">
+          <button type="button" id="btn-rotate-ccw" class="ctrl-btn" title="Rotate Counter-Clockwise (Left / A)">
+            &#8634; Rotate CCW
+          </button>
+          <button type="button" id="btn-rotate-cw" class="ctrl-btn" title="Rotate Clockwise (Right / D)">
+            Rotate CW &#8635;
+          </button>
+        </div>
+      </section>
     </main>
 
     <footer class="bottom-bar">
-      <span id="status-message">Phase 2 active — Astrolabe rendering engine online.</span>
+      <span id="status-message">Phase 4 active — Drag rings, use Arrow/WASD keys, or click controls.</span>
     </footer>
   </div>
 

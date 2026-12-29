@@ -61,14 +61,14 @@ export function createRingsForDifficulty(difficultyKey) {
     const stepsCount = Math.floor(360 / step);
     const randomSteps = ((i * 3 + 2) % (stepsCount - 1)) + 1;
     const angle = (randomSteps * step) % 360;
-    const dir = i % 2 === 0 ? 1 : -1;
 
     rings.push({
       index: i,
       angle,
+      desiredAngle: angle,
       targetAngle: 0,
       color: cfg.ringColors[i % cfg.ringColors.length],
-      idleSpeed: dir * (4 + i * 2),
+      rotationSpeed: cfg.rotationSpeed,
       step,
     });
   }

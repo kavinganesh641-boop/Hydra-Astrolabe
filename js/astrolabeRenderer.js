@@ -90,10 +90,16 @@ export class AstrolabeRenderer {
       last = now;
       this.time += dt;
 
-      // Subtle ambient preview drift in Phase 2
+      // Smoothly interpolate ring angle toward desiredAngle
       for (const ring of this.rings) {
-        if (ring.idleSpeed) {
-          ring.angle = (ring.angle + ring.idleSpeed * dt) % 360;
+        if (typeof ring.desiredAngle === 'number') {
+          let diff = ((ring.desiredAngle - ring.angle + 540) % 360) - 180;
+          const maxDelta = (ring.rotationSpeed || 240) * dt;
+          if (Math.abs(diff) <= maxDelta) {
+            ring.angle = ((ring.desiredAngle % 360) + 360) % 360;
+          } else {
+            ring.angle = ((ring.angle + Math.sign(diff) * maxDelta) % 360 + 360) % 360;
+          }
         }
       }
 
@@ -110,6 +116,42 @@ export class AstrolabeRenderer {
       this.rafId = null;
     }
     window.removeEventListener('resize', this._onResize);
+  }
+
+  /**
+   * Returns the pixel radius for a given ring index.
+   * @param {number} index
+   */
+  getRingRadius(index) {
+    const count = this.rings.length;
+    if (!count || !this.maxRadius) return 0;
+    const minR = this.maxRadius * 0.31;
+    const maxR = this.maxRadius * 0.77;
+    const step = count > 1 ? (maxR - minR) / (count - 1) : 0;
+    return maxR - index * step;
+  }
+
+  /**
+   * Finds the closest ring index to a canvas-local (x, y) point, or -1 if outside.
+   * @param {number} x
+   * @param {number} y
+   */
+  hitTestRing(x, y) {
+    const dist = Math.hypot(x - this.cx, y - this.cy);
+    let bestIdx = -1;
+    let bestDiff = Infinity;
+
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.getRingRadius(i);
+      const diff = Math.abs(dist - r);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+
+    const threshold = Math.max(18, this.maxRadius * 0.09);
+    return bestDiff <= threshold ? bestIdx : -1;
   }
 
   render() {
