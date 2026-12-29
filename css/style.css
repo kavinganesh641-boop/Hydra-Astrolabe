@@ -329,6 +329,54 @@ body {
   cursor: not-allowed;
 }
 
+.relics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+}
+
+.relics-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.relics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ctrl-btn-relic {
+  background: rgba(167, 139, 250, 0.14);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #d8b4fe;
+}
+
+.ctrl-btn-relic:hover:not(:disabled) {
+  border-color: #a78bfa;
+  background: rgba(167, 139, 250, 0.28);
+}
+
+.ctrl-btn-relic.active {
+  background: rgba(92, 225, 230, 0.28);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.ctrl-btn-relic:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .bottom-bar {
   padding: 0.75rem 1.25rem;
   background: var(--surface-glass);
