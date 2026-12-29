@@ -1,5 +1,5 @@
 /**
- * Hydra Astrolabe - Phase 6 Bootstrap
+ * Hydra Astrolabe - Phase 7 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
@@ -15,8 +15,9 @@ const state = {
   score: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 6,
+  phase: 7,
   selectedRing: 0,
+  victory: false,
   rings: [],
 };
 
@@ -34,14 +35,32 @@ function selectRing(index) {
 }
 
 function rotateRingStep(index, deltaDeg) {
+  if (state.victory) return;
   const ring = state.rings[index];
   if (!ring) return;
 
   ring.desiredAngle = ((ring.desiredAngle + deltaDeg) % 360 + 360) % 360;
   state.moves += 1;
   hydra.onMove(state.rings);
+
+  checkVictory();
   renderRingSelector();
   updateHUD();
+}
+
+function checkVictory() {
+  const alignedCount = countAlignedRings(state.rings);
+  const allAligned = state.rings.length > 0 && alignedCount === state.rings.length;
+  state.victory = allAligned;
+
+  const banner = document.getElementById('victory-banner');
+  const subtitle = document.getElementById('victory-subtitle');
+  if (banner) {
+    banner.classList.toggle('hidden', !allAligned);
+  }
+  if (subtitle && allAligned) {
+    subtitle.textContent = `${state.constellationName} solved in ${state.moves} moves!`;
+  }
 }
 
 function renderRingSelector() {
@@ -60,8 +79,11 @@ function renderRingSelector() {
   });
 }
 
-function applyDifficulty(difficultyKey) {
+function applyDifficulty(difficultyKey, advanceLevel = false) {
   const cfg = getDifficultyConfig(difficultyKey);
+  if (advanceLevel) {
+    state.level += 1;
+  }
   const puzzle = generatePuzzle(cfg.id, state.level);
 
   state.difficulty = cfg.id;
@@ -69,6 +91,7 @@ function applyDifficulty(difficultyKey) {
   state.moves = 0;
   state.timeLeft = cfg.timeLimit;
   state.selectedRing = 0;
+  state.victory = false;
   state.rings = puzzle.rings;
 
   hydra.reset(cfg.id, cfg.hydraHeads);
@@ -80,6 +103,7 @@ function applyDifficulty(difficultyKey) {
     renderer.setSelectedRing(0);
   }
 
+  checkVictory();
   renderRingSelector();
   updateHUD();
 }
@@ -87,7 +111,6 @@ function applyDifficulty(difficultyKey) {
 function updateHUD() {
   const cfg = getDifficultyConfig(state.difficulty);
   const alignedCount = countAlignedRings(state.rings);
-  const allAligned = alignedCount === state.rings.length && state.rings.length > 0;
   const activeHeads = hydra.getActiveCount();
   const maxCharge = hydra.getMaxCharge();
 
@@ -103,9 +126,9 @@ function updateHUD() {
   if (ccwBtn) ccwBtn.textContent = `↺ -${cfg.rotationStep}°`;
   if (cwBtn) cwBtn.textContent = `+${cfg.rotationStep}° ↻`;
 
-  document.getElementById('status-message').textContent = allAligned
-    ? `Phase 6 — ${state.constellationName} ALIGNED! All Hydra heads silenced!`
-    : `Phase 6 — ${cfg.label} | Aligned: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
+  document.getElementById('status-message').textContent = state.victory
+    ? `Phase 7 — ${state.constellationName} ALIGNED! Starlight beams locked!`
+    : `Phase 7 — ${cfg.label} | Beams: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
 }
 
 function bindDifficultyButtons() {
@@ -115,6 +138,7 @@ function bindDifficultyButtons() {
       const selected = btn.dataset.difficulty;
       if (!selected || !DIFFICULTIES[selected]) return;
 
+      state.level = 1;
       buttons.forEach((b) => b.classList.toggle('active', b === btn));
       applyDifficulty(selected);
     });
@@ -125,6 +149,7 @@ function bindRotateButtons() {
   const ccwBtn = document.getElementById('btn-rotate-ccw');
   const cwBtn = document.getElementById('btn-rotate-cw');
   const newBtn = document.getElementById('btn-new-puzzle');
+  const nextBtn = document.getElementById('btn-next-puzzle');
 
   if (ccwBtn) {
     ccwBtn.addEventListener('click', () => {
@@ -142,7 +167,13 @@ function bindRotateButtons() {
 
   if (newBtn) {
     newBtn.addEventListener('click', () => {
-      applyDifficulty(state.difficulty);
+      applyDifficulty(state.difficulty, false);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      applyDifficulty(state.difficulty, true);
     });
   }
 }

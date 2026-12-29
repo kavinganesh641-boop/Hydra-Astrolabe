@@ -48,12 +48,19 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">6 / 22</span>
+          <span id="hud-phase" class="hud-value">7 / 22</span>
         </div>
       </section>
 
       <section class="astrolabe-viewport" aria-label="Astrolabe Board">
         <canvas id="astrolabe-canvas" aria-label="Hydra Astrolabe Canvas"></canvas>
+        <div id="victory-banner" class="victory-banner hidden" role="status" aria-live="polite">
+          <h2>&#10023; Constellation Aligned!</h2>
+          <p id="victory-subtitle">All starlight beams reached the outer dial.</p>
+          <button type="button" id="btn-next-puzzle" class="ctrl-btn ctrl-btn-gold">
+            Next Constellation &#8594;
+          </button>
+        </div>
       </section>
 
       <section class="controls-bar" aria-label="Ring Rotation Controls">

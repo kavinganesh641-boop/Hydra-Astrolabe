@@ -5,6 +5,7 @@
  */
 
 import { isRingAligned } from './puzzleGenerator.js';
+import { computeBeamStates } from './beamEngine.js';
 
 const CONSTELLATIONS = [
   { glyph: '♈', name: 'Aries' },
@@ -184,6 +185,7 @@ export class AstrolabeRenderer {
 
     this.drawOuterDial(cx, cy, maxRadius);
     this.drawConstellationMarkers(cx, cy, maxRadius * 0.91);
+    this.drawStarlightBeams(cx, cy, maxRadius);
     this.drawTargetBeacons(cx, cy, maxRadius);
     this.drawConcentricRings(cx, cy, maxRadius);
     this.drawOrbitingHydraHeads(cx, cy, maxRadius * 1.07);
@@ -275,6 +277,69 @@ export class AstrolabeRenderer {
     });
 
     ctx.restore();
+  }
+
+  drawStarlightBeams(cx, cy, maxRadius) {
+    const { ctx, rings, time } = this;
+    if (!rings.length) return;
+
+    const { beams, allAligned } = computeBeamStates(
+      rings,
+      (idx) => this.getRingRadius(idx),
+      maxRadius
+    );
+
+    const coreStart = maxRadius * 0.2;
+
+    beams.forEach((beam) => {
+      const rad = ((beam.angle - 90) * Math.PI) / 180;
+      const sx = cx + Math.cos(rad) * coreStart;
+      const sy = cy + Math.sin(rad) * coreStart;
+      const ex = cx + Math.cos(rad) * beam.endRadius;
+      const ey = cy + Math.sin(rad) * beam.endRadius;
+
+      ctx.save();
+
+      // Outer beam glow
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = beam.isAligned
+        ? 'rgba(52, 211, 153, 0.45)'
+        : 'rgba(245, 196, 81, 0.2)';
+      ctx.lineWidth = beam.isAligned ? 7 : 3.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Bright inner starlight ray
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = beam.isAligned ? '#a7f3d0' : beam.color;
+      ctx.lineWidth = beam.isAligned ? 2.4 : 1.4;
+      ctx.stroke();
+
+      // Endpoint flare (starburst on outer rim if aligned, spark if blocked)
+      ctx.beginPath();
+      ctx.arc(ex, ey, beam.isAligned ? 5 + Math.sin(time * 6) * 1.2 : 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = beam.isAligned ? '#34d399' : '#f5c451';
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    // Full-alignment harmonic resonance ring
+    if (allAligned) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxRadius + 6, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(52, 211, 153, ${0.45 + Math.sin(time * 5) * 0.25})`;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#34d399';
+      ctx.shadowBlur = 18;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   drawTargetBeacons(cx, cy, maxRadius) {
