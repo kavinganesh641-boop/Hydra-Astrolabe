@@ -35,6 +35,8 @@ export class AstrolabeRenderer {
     this.shieldState = null;
     this.particles = new ParticleSystem();
     this.selectedRingIndex = 0;
+    this.reducedMotion = false;
+    this.showRingLabels = false;
     this.hydraHeads = 3;
     this.onFrame = null;
     this.rafId = null;
@@ -104,6 +106,14 @@ export class AstrolabeRenderer {
   }
 
   /**
+   * @param {{reducedMotion?: boolean, showRingLabels?: boolean}} opts
+   */
+  setAccessibility(opts) {
+    this.reducedMotion = Boolean(opts.reducedMotion);
+    this.showRingLabels = Boolean(opts.showRingLabels);
+  }
+
+  /**
    * @param {(dt: number) => void} callback
    */
   setOnFrame(callback) {
@@ -119,15 +129,19 @@ export class AstrolabeRenderer {
       last = now;
       this.time += dt;
 
-      // Smoothly interpolate ring angle toward desiredAngle
+      // Smoothly interpolate ring angle toward desiredAngle (or instant-snap in reducedMotion)
       for (const ring of this.rings) {
         if (typeof ring.desiredAngle === 'number') {
-          let diff = ((ring.desiredAngle - ring.angle + 540) % 360) - 180;
-          const maxDelta = (ring.rotationSpeed || 240) * dt;
-          if (Math.abs(diff) <= maxDelta) {
+          if (this.reducedMotion) {
             ring.angle = ((ring.desiredAngle % 360) + 360) % 360;
           } else {
-            ring.angle = ((ring.angle + Math.sign(diff) * maxDelta) % 360 + 360) % 360;
+            let diff = ((ring.desiredAngle - ring.angle + 540) % 360) - 180;
+            const maxDelta = (ring.rotationSpeed || 240) * dt;
+            if (Math.abs(diff) <= maxDelta) {
+              ring.angle = ((ring.desiredAngle % 360) + 360) % 360;
+            } else {
+              ring.angle = ((ring.angle + Math.sign(diff) * maxDelta) % 360 + 360) % 360;
+            }
           }
         }
       }
@@ -136,7 +150,9 @@ export class AstrolabeRenderer {
         this.onFrame(dt);
       }
 
-      this.particles.update(dt, this.width, this.height);
+      if (!this.reducedMotion) {
+        this.particles.update(dt, this.width, this.height);
+      }
       this.render();
       this.rafId = requestAnimationFrame(loop);
     };
@@ -189,6 +205,7 @@ export class AstrolabeRenderer {
   }
 
   triggerRingAlignBurst(ringIndex) {
+    if (this.reducedMotion) return;
     const ring = this.rings[ringIndex];
     if (!ring || !this.maxRadius) return;
     const r = this.getRingRadius(ringIndex);
@@ -196,7 +213,7 @@ export class AstrolabeRenderer {
   }
 
   triggerVictoryBurst() {
-    if (!this.maxRadius) return;
+    if (this.reducedMotion || !this.maxRadius) return;
     this.particles.emitVictoryBurst(this.cx, this.cy, this.maxRadius);
   }
 
@@ -471,6 +488,14 @@ export class AstrolabeRenderer {
       ctx.arc(0, -r, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = '#f5c451';
       ctx.fill();
+
+      if (this.showRingLabels) {
+        ctx.fillStyle = '#eef4ff';
+        ctx.font = '700 9px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`R${idx + 1}`, 0, -r - 9);
+      }
 
       ctx.restore();
     });

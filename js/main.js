@@ -21,6 +21,11 @@ import {
   isDailyCompletedToday,
   markDailyCompleted,
 } from './dailyChallenge.js';
+import {
+  loadA11ySettings,
+  saveA11ySettings,
+  applyA11ySettings,
+} from './accessibility.js';
 
 const state = {
   difficulty: 'easy',
@@ -33,7 +38,7 @@ const state = {
   moves: 0,
   relicsUsed: 0,
   timeLeft: 120,
-  phase: 19,
+  phase: 20,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -304,12 +309,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 19 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 20 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 19 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 20 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 19 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 20 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -633,6 +638,46 @@ function bindCodexModal() {
   });
 }
 
+function bindA11yModal() {
+  const settings = loadA11ySettings();
+  applyA11ySettings(settings, renderer);
+
+  const modal = document.getElementById('a11y-modal');
+  const openBtn = document.getElementById('btn-a11y');
+  const closeBtn = document.getElementById('btn-close-a11y');
+  const doneBtn = document.getElementById('btn-done-a11y');
+  const chkContrast = document.getElementById('chk-high-contrast');
+  const chkMotion = document.getElementById('chk-reduced-motion');
+  const chkLabels = document.getElementById('chk-colorblind-labels');
+
+  if (chkContrast) chkContrast.checked = settings.highContrast;
+  if (chkMotion) chkMotion.checked = settings.reducedMotion;
+  if (chkLabels) chkLabels.checked = settings.colorblindLabels;
+
+  const update = () => {
+    settings.highContrast = Boolean(chkContrast?.checked);
+    settings.reducedMotion = Boolean(chkMotion?.checked);
+    settings.colorblindLabels = Boolean(chkLabels?.checked);
+    saveA11ySettings(settings);
+    applyA11ySettings(settings, renderer);
+  };
+
+  if (chkContrast) chkContrast.addEventListener('change', update);
+  if (chkMotion) chkMotion.addEventListener('change', update);
+  if (chkLabels) chkLabels.addEventListener('change', update);
+
+  if (!modal) return;
+  const open = () => modal.classList.remove('hidden');
+  const close = () => modal.classList.add('hidden');
+
+  if (openBtn) openBtn.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (doneBtn) doneBtn.addEventListener('click', close);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+}
+
 function init() {
   const canvas = document.getElementById('astrolabe-canvas');
   if (canvas) {
@@ -688,6 +733,7 @@ function init() {
   bindTutorialModal();
   bindLeaderboardModal();
   bindCodexModal();
+  bindA11yModal();
 }
 
 document.addEventListener('DOMContentLoaded', init);

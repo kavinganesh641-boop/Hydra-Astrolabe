@@ -45,6 +45,9 @@
         <button type="button" id="btn-codex" class="audio-btn" title="Achievements &amp; Codex">
           &#10022; Codex
         </button>
+        <button type="button" id="btn-a11y" class="audio-btn" title="Accessibility &amp; Themes">
+          &#9855; A11y
+        </button>
         <button type="button" id="btn-help" class="audio-btn" title="How to Play">
           ? How to Play
         </button>
@@ -87,7 +90,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">19 / 22</span>
+          <span id="hud-phase" class="hud-value">20 / 22</span>
         </div>
       </section>
 
@@ -220,6 +223,41 @@
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-done-codex" class="ctrl-btn ctrl-btn-gold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="a11y-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="a11y-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="a11y-title">&#9855; Accessibility &amp; Visual Themes</h2>
+        <button type="button" id="btn-close-a11y" class="modal-close" aria-label="Close Accessibility">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="a11y-option">
+          <input type="checkbox" id="chk-high-contrast" />
+          <div>
+            <strong>High-Contrast Theme</strong>
+            <p>Pure black background with high-visibility borders and bright accents.</p>
+          </div>
+        </label>
+        <label class="a11y-option">
+          <input type="checkbox" id="chk-reduced-motion" />
+          <div>
+            <strong>Reduced Motion</strong>
+            <p>Disables particle bursts and instant-snaps rings on rotation.</p>
+          </div>
+        </label>
+        <label class="a11y-option">
+          <input type="checkbox" id="chk-colorblind-labels" />
+          <div>
+            <strong>Colorblind-Safe Ring Labels</strong>
+            <p>Displays R1–R5 labels directly beside each ring's alignment notch.</p>
+          </div>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-done-a11y" class="ctrl-btn ctrl-btn-gold">Save &amp; Close</button>
       </div>
     </div>
   </div>

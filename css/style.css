@@ -670,3 +670,45 @@ body {
     padding: 0.85rem 1rem;
   }
 }
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+body.high-contrast {
+  --bg-deep: #000000;
+  --bg-nebula: #050505;
+  --surface-glass: #0a0a0a;
+  --border-glow: #ffffff;
+  --accent-gold: #ffea00;
+  --accent-cyan: #00ffff;
+  --accent-crimson: #ff3b6b;
+  --text-primary: #ffffff;
+  --text-muted: #e2e8f0;
+}
+
+.a11y-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 193, 255, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+
+.a11y-option input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-cyan);
+}
+
+.a11y-option p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
