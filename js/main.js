@@ -1,37 +1,51 @@
 /**
- * Hydra Astrolabe - Phase 2 Bootstrap
+ * Hydra Astrolabe - Phase 3 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
+import {
+  DIFFICULTIES,
+  getDifficultyConfig,
+  createRingsForDifficulty,
+} from './difficulty.js';
 
 const state = {
   difficulty: 'easy',
   score: 0,
   moves: 0,
-  phase: 2,
-  rings: [
-    { angle: 15, targetAngle: 0, color: '#5ce1e6', idleSpeed: 6 },
-    { angle: 120, targetAngle: 0, color: '#f5c451', idleSpeed: -9 },
-    { angle: 245, targetAngle: 0, color: '#ff5c7a', idleSpeed: 12 },
-  ],
-};
-
-const DIFFICULTY_LABELS = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
+  timeLeft: 120,
+  phase: 3,
+  rings: [],
 };
 
 let renderer = null;
 
+function applyDifficulty(difficultyKey) {
+  const cfg = getDifficultyConfig(difficultyKey);
+  state.difficulty = cfg.id;
+  state.moves = 0;
+  state.timeLeft = cfg.timeLimit;
+  state.rings = createRingsForDifficulty(cfg.id);
+
+  if (renderer) {
+    renderer.setRings(state.rings);
+    renderer.setHydraHeads(cfg.hydraHeads);
+    renderer.setSelectedRing(0);
+  }
+
+  updateHUD();
+}
+
 function updateHUD() {
-  const diffLabel = DIFFICULTY_LABELS[state.difficulty];
-  document.getElementById('hud-difficulty').textContent = diffLabel;
+  const cfg = getDifficultyConfig(state.difficulty);
+  document.getElementById('hud-difficulty').textContent = cfg.label;
   document.getElementById('hud-score').textContent = String(state.score);
-  document.getElementById('hud-moves').textContent = String(state.moves);
+  document.getElementById('hud-moves').textContent = `${state.moves} / ${cfg.moveLimit}`;
+  document.getElementById('hud-time').textContent = `${state.timeLeft}s`;
+  document.getElementById('hud-heads').textContent = String(cfg.hydraHeads);
   document.getElementById('hud-phase').textContent = `${state.phase} / 22`;
   document.getElementById('status-message').textContent =
-    `Phase 2 active — ${diffLabel} mode | Astrolabe rendering engine online.`;
+    `Phase 3 active — ${cfg.label} (${cfg.ringCount} rings, ${cfg.rotationStep}° step, ${cfg.hydraHeads} Hydra heads)`;
 }
 
 function bindDifficultyButtons() {
@@ -39,11 +53,10 @@ function bindDifficultyButtons() {
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const selected = btn.dataset.difficulty;
-      if (!selected || !DIFFICULTY_LABELS[selected]) return;
+      if (!selected || !DIFFICULTIES[selected]) return;
 
-      state.difficulty = selected;
       buttons.forEach((b) => b.classList.toggle('active', b === btn));
-      updateHUD();
+      applyDifficulty(selected);
     });
   });
 }
@@ -52,12 +65,11 @@ function init() {
   const canvas = document.getElementById('astrolabe-canvas');
   if (canvas) {
     renderer = new AstrolabeRenderer(canvas);
-    renderer.setRings(state.rings);
+    applyDifficulty(state.difficulty);
     renderer.start();
   }
 
   bindDifficultyButtons();
-  updateHUD();
 }
 
 document.addEventListener('DOMContentLoaded', init);

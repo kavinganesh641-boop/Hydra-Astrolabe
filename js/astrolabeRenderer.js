@@ -28,6 +28,7 @@ export class AstrolabeRenderer {
     this.ctx = canvas.getContext('2d');
     this.rings = [];
     this.selectedRingIndex = 0;
+    this.hydraHeads = 3;
     this.rafId = null;
     this.time = 0;
 
@@ -71,6 +72,13 @@ export class AstrolabeRenderer {
    */
   setSelectedRing(index) {
     this.selectedRingIndex = index;
+  }
+
+  /**
+   * @param {number} count
+   */
+  setHydraHeads(count) {
+    this.hydraHeads = Math.max(1, count);
   }
 
   start() {
@@ -281,8 +289,8 @@ export class AstrolabeRenderer {
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // 7-pointed Hydra tendril sigil
-    const heads = 7;
+    // N-pointed Hydra tendril sigil based on difficulty head count
+    const heads = this.hydraHeads;
     ctx.beginPath();
     for (let i = 0; i < heads * 2; i++) {
       const r = (i % 2 === 0 ? coreRadius * 0.95 : coreRadius * 0.42) * pulse;
