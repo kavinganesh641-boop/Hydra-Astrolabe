@@ -1,0 +1,226 @@
+:root {
+  --bg-deep: #070b14;
+  --bg-nebula: #10192d;
+  --surface-glass: rgba(18, 28, 50, 0.72);
+  --border-glow: rgba(110, 193, 255, 0.25);
+  --accent-gold: #f5c451;
+  --accent-cyan: #5ce1e6;
+  --accent-crimson: #ff5c7a;
+  --text-primary: #eef4ff;
+  --text-muted: #93a4c4;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--text-primary);
+  background: radial-gradient(circle at 50% 25%, var(--bg-nebula) 0%, var(--bg-deep) 70%);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 1100px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-glyph {
+  font-size: 2rem;
+  color: var(--accent-gold);
+  text-shadow: 0 0 14px rgba(245, 196, 81, 0.55);
+}
+
+.brand h1 {
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.difficulty-selector {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.diff-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-glow);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.diff-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-cyan);
+}
+
+.diff-btn.active[data-difficulty="easy"] {
+  background: rgba(92, 225, 230, 0.2);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.diff-btn.active[data-difficulty="medium"] {
+  background: rgba(245, 196, 81, 0.2);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.diff-btn.active[data-difficulty="hard"] {
+  background: rgba(255, 92, 122, 0.2);
+  border-color: var(--accent-crimson);
+  color: var(--accent-crimson);
+}
+
+.game-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.hud-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(110px, 1fr));
+  gap: 0.75rem;
+}
+
+.hud-stat {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hud-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.astrolabe-viewport {
+  flex: 1;
+  min-height: 400px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glow);
+  border-radius: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.astrolabe-placeholder {
+  position: relative;
+  width: 320px;
+  height: 320px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.orbital-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px dashed rgba(92, 225, 230, 0.35);
+}
+
+.ring-outer {
+  width: 300px;
+  height: 300px;
+}
+
+.ring-mid {
+  width: 220px;
+  height: 220px;
+  border-color: rgba(245, 196, 81, 0.45);
+}
+
+.ring-inner {
+  width: 140px;
+  height: 140px;
+  border-color: rgba(255, 92, 122, 0.45);
+}
+
+.core-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.core-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--accent-gold);
+}
+
+.core-status {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.bottom-bar {
+  padding: 0.75rem 1.25rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .hud-panel {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
