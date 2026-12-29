@@ -21,7 +21,7 @@ const state = {
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 11,
+  phase: 12,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -49,6 +49,8 @@ function rotateRingStep(index, deltaDeg) {
   const ring = state.rings[index];
   if (!ring || ring.locked) return;
 
+  const prevAligned = state.rings.map((r) => isRingAligned(r));
+
   ring.desiredAngle = ((ring.desiredAngle + deltaDeg) % 360 + 360) % 360;
 
   const pair = state.waveProfile.coupledPair;
@@ -59,11 +61,15 @@ function rotateRingStep(index, deltaDeg) {
     }
   }
 
-  if (state.waveProfile.lockOnAlign) {
-    state.rings.forEach((r) => {
-      if (isRingAligned(r)) r.locked = true;
-    });
-  }
+  state.rings.forEach((r, i) => {
+    const nowAligned = isRingAligned(r);
+    if (!prevAligned[i] && nowAligned && renderer) {
+      renderer.triggerRingAlignBurst(i);
+    }
+    if (state.waveProfile.lockOnAlign && nowAligned) {
+      r.locked = true;
+    }
+  });
 
   state.moves += 1;
   if (!powerUps.isFrozen()) {
@@ -95,6 +101,7 @@ function checkRoundOutcome() {
 
   if (allAligned && !state.victory) {
     state.victory = true;
+    if (renderer) renderer.triggerVictoryBurst();
     const breakdown = calculateLevelScore({
       difficulty: state.difficulty,
       moves: state.moves,
@@ -254,12 +261,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 11 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 12 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 11 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 12 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 11 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 12 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -326,6 +333,7 @@ function bindActionButtons() {
       if (state.victory || state.gameOver) return;
       const alignedIdx = powerUps.useAutoAlign(state.rings, state.selectedRing);
       if (alignedIdx !== -1) {
+        if (renderer) renderer.triggerRingAlignBurst(alignedIdx);
         if (state.waveProfile.lockOnAlign) {
           state.rings[alignedIdx].locked = true;
         }

@@ -6,6 +6,7 @@
 
 import { isRingAligned } from './puzzleGenerator.js';
 import { computeBeamStates } from './beamEngine.js';
+import { ParticleSystem } from './particles.js';
 
 const CONSTELLATIONS = [
   { glyph: '♈', name: 'Aries' },
@@ -32,6 +33,7 @@ export class AstrolabeRenderer {
     this.rings = [];
     this.hydraHeadsList = [];
     this.shieldState = null;
+    this.particles = new ParticleSystem();
     this.selectedRingIndex = 0;
     this.hydraHeads = 3;
     this.onFrame = null;
@@ -134,6 +136,7 @@ export class AstrolabeRenderer {
         this.onFrame(dt);
       }
 
+      this.particles.update(dt, this.width, this.height);
       this.render();
       this.rafId = requestAnimationFrame(loop);
     };
@@ -185,12 +188,25 @@ export class AstrolabeRenderer {
     return bestDiff <= threshold ? bestIdx : -1;
   }
 
+  triggerRingAlignBurst(ringIndex) {
+    const ring = this.rings[ringIndex];
+    if (!ring || !this.maxRadius) return;
+    const r = this.getRingRadius(ringIndex);
+    this.particles.emitRingAlignBurst(this.cx, this.cy, r, ring.targetAngle, '#34d399');
+  }
+
+  triggerVictoryBurst() {
+    if (!this.maxRadius) return;
+    this.particles.emitVictoryBurst(this.cx, this.cy, this.maxRadius);
+  }
+
   render() {
     const { ctx, width, height, cx, cy, maxRadius } = this;
     if (!ctx || !maxRadius) return;
 
     ctx.clearRect(0, 0, width, height);
 
+    this.particles.renderBackground(ctx, width, height, cx, cy, maxRadius);
     this.drawOuterDial(cx, cy, maxRadius);
     this.drawConstellationMarkers(cx, cy, maxRadius * 0.91);
     this.drawStarlightBeams(cx, cy, maxRadius);
@@ -199,6 +215,7 @@ export class AstrolabeRenderer {
     this.drawOrbitingHydraHeads(cx, cy, maxRadius * 1.07);
     this.drawAstralShieldAndFlash(cx, cy, maxRadius);
     this.drawHydraCore(cx, cy, maxRadius * 0.22);
+    this.particles.renderBursts(ctx);
   }
 
   drawOuterDial(cx, cy, radius) {
