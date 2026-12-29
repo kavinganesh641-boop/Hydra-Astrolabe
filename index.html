@@ -39,6 +39,9 @@
         <button type="button" id="btn-leaderboard" class="audio-btn" title="High Score Leaderboard">
           &#127942; Records
         </button>
+        <button type="button" id="btn-codex" class="audio-btn" title="Achievements &amp; Codex">
+          &#10022; Codex
+        </button>
         <button type="button" id="btn-help" class="audio-btn" title="How to Play">
           ? How to Play
         </button>
@@ -81,7 +84,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">16 / 22</span>
+          <span id="hud-phase" class="hud-value">17 / 22</span>
         </div>
       </section>
 
@@ -201,6 +204,24 @@
       </div>
     </div>
   </div>
+
+  <div id="codex-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="codex-title">&#10022; Constellation Codex &amp; Achievements</h2>
+        <button type="button" id="btn-close-codex" class="modal-close" aria-label="Close Codex">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="codex-lore">Align the sacred rings of the Hydra Astrolabe to silence the seven-headed serpent and restore celestial harmony.</p>
+        <div id="codex-grid" class="codex-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-done-codex" class="ctrl-btn ctrl-btn-gold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/main.js"></script>
 </body>

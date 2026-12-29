@@ -517,6 +517,72 @@ body {
   color: var(--accent-cyan);
 }
 
+.codex-lore {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+
+.badge-card {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(147, 164, 196, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  opacity: 0.55;
+}
+
+.badge-card.unlocked {
+  opacity: 1;
+  border-color: rgba(245, 196, 81, 0.55);
+  background: rgba(245, 196, 81, 0.09);
+}
+
+.badge-icon {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.badge-info h4 {
+  font-size: 0.85rem;
+  color: var(--accent-gold);
+}
+
+.badge-info p {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.toast-container {
+  position: fixed;
+  top: 1.2rem;
+  right: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.toast {
+  background: rgba(13, 21, 38, 0.95);
+  border: 1px solid var(--accent-gold);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--text-primary);
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 .bottom-bar {
   padding: 0.75rem 1.25rem;
   background: var(--surface-glass);

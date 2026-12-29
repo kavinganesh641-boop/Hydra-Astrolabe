@@ -14,6 +14,7 @@ import { PowerUpManager } from './powerUps.js';
 import { SoundEngine } from './soundEngine.js';
 import { getAlignmentHint, bindTutorialModal } from './tutorial.js';
 import { loadRecords, recordVictory, resetRecords } from './storage.js';
+import { ACHIEVEMENTS, loadUnlockedAchievements, evaluateAchievements } from './achievements.js';
 
 const state = {
   difficulty: 'easy',
@@ -23,8 +24,9 @@ const state = {
   score: 0,
   combo: 0,
   moves: 0,
+  relicsUsed: 0,
   timeLeft: 120,
-  phase: 16,
+  phase: 17,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -130,6 +132,15 @@ function checkRoundOutcome() {
       clearTimeSec,
     });
 
+    const newlyUnlocked = evaluateAchievements({
+      difficulty: state.difficulty,
+      hp: shield.hp,
+      clearTimeSec,
+      relicsUsed: state.relicsUsed,
+      combo: state.combo,
+    });
+    newlyUnlocked.forEach((badge) => showAchievementToast(badge));
+
     const banner = document.getElementById('victory-banner');
     const subtitle = document.getElementById('victory-subtitle');
     if (banner) banner.classList.remove('hidden');
@@ -177,6 +188,7 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
   state.waveProfile = wave;
   state.constellationName = puzzle.constellationName;
   state.moves = 0;
+  state.relicsUsed = 0;
   state.timeLeft = wave.effectiveTimeLimit;
   state.selectedRing = 0;
   state.victory = false;
@@ -278,12 +290,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 16 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 17 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 16 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 17 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 16 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 17 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -353,6 +365,7 @@ function bindActionButtons() {
   if (freezeBtn) {
     freezeBtn.addEventListener('click', () => {
       if (!state.victory && !state.gameOver && powerUps.useFreeze()) {
+        state.relicsUsed += 1;
         sound.playRelicActivate('freeze');
         updateHUD();
       }
@@ -364,6 +377,7 @@ function bindActionButtons() {
       if (state.victory || state.gameOver) return;
       const alignedIdx = powerUps.useAutoAlign(state.rings, state.selectedRing);
       if (alignedIdx !== -1) {
+        state.relicsUsed += 1;
         sound.playRelicActivate('align');
         sound.playAlignChime(alignedIdx);
         if (renderer) renderer.triggerRingAlignBurst(alignedIdx);
@@ -380,6 +394,7 @@ function bindActionButtons() {
   if (severBtn) {
     severBtn.addEventListener('click', () => {
       if (!state.victory && !state.gameOver && powerUps.useHydraSever(hydra, shield)) {
+        state.relicsUsed += 1;
         sound.playRelicActivate('sever');
         updateHUD();
       }
@@ -494,6 +509,54 @@ function bindLeaderboardModal() {
   });
 }
 
+function showAchievementToast(badge) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = `${badge.icon} Achievement Unlocked: ${badge.title}`;
+  container.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 3800);
+}
+
+function renderCodex() {
+  const grid = document.getElementById('codex-grid');
+  if (!grid) return;
+  const unlocked = new Set(loadUnlockedAchievements());
+
+  grid.innerHTML = ACHIEVEMENTS.map((b) => {
+    const isUnlocked = unlocked.has(b.id);
+    return `<div class="badge-card${isUnlocked ? ' unlocked' : ''}">
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-info">
+        <h4>${b.title}${isUnlocked ? ' ✓' : ''}</h4>
+        <p>${b.desc}</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function bindCodexModal() {
+  const modal = document.getElementById('codex-modal');
+  const openBtn = document.getElementById('btn-codex');
+  const closeBtn = document.getElementById('btn-close-codex');
+  const doneBtn = document.getElementById('btn-done-codex');
+  if (!modal) return;
+
+  const open = () => {
+    renderCodex();
+    modal.classList.remove('hidden');
+  };
+  const close = () => modal.classList.add('hidden');
+
+  if (openBtn) openBtn.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (doneBtn) doneBtn.addEventListener('click', close);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+}
+
 function init() {
   const canvas = document.getElementById('astrolabe-canvas');
   if (canvas) {
@@ -548,6 +611,7 @@ function init() {
   bindAudioControls();
   bindTutorialModal();
   bindLeaderboardModal();
+  bindCodexModal();
 }
 
 document.addEventListener('DOMContentLoaded', init);
