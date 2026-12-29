@@ -75,6 +75,39 @@ body {
   gap: 0.5rem;
 }
 
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.audio-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-glow);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.audio-btn:hover {
+  border-color: var(--accent-cyan);
+}
+
+.audio-btn.muted {
+  color: var(--text-muted);
+  border-color: rgba(147, 164, 196, 0.25);
+}
+
+.volume-slider {
+  width: 84px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
 .diff-btn {
   padding: 0.5rem 1rem;
   border-radius: 999px;

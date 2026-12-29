@@ -22,6 +22,21 @@
         <button type="button" class="diff-btn" data-difficulty="medium">Medium</button>
         <button type="button" class="diff-btn" data-difficulty="hard">Hard</button>
       </nav>
+
+      <div class="audio-controls" aria-label="Audio Controls">
+        <button type="button" id="btn-mute" class="audio-btn" title="Mute / Unmute Audio">
+          &#128266; Sound On
+        </button>
+        <input
+          type="range"
+          id="volume-slider"
+          class="volume-slider"
+          min="0"
+          max="100"
+          value="60"
+          aria-label="Master Volume"
+        />
+      </div>
     </header>
 
     <main class="game-stage">
@@ -60,7 +75,7 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">Phase</span>
-          <span id="hud-phase" class="hud-value">13 / 22</span>
+          <span id="hud-phase" class="hud-value">14 / 22</span>
         </div>
       </section>
 

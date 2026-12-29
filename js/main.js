@@ -22,7 +22,7 @@ const state = {
   combo: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 13,
+  phase: 14,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -267,12 +267,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 13 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 14 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 13 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 14 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 13 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 14 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
@@ -393,6 +393,35 @@ function bindActionButtons() {
   }
 }
 
+function bindAudioControls() {
+  const muteBtn = document.getElementById('btn-mute');
+  const volSlider = document.getElementById('volume-slider');
+
+  const unlockMusic = () => {
+    sound.startMusic();
+    window.removeEventListener('pointerdown', unlockMusic);
+    window.removeEventListener('keydown', unlockMusic);
+  };
+  window.addEventListener('pointerdown', unlockMusic);
+  window.addEventListener('keydown', unlockMusic);
+
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      muteBtn.classList.toggle('muted', isMuted);
+      muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Sound On';
+      if (!isMuted) sound.startMusic();
+    });
+  }
+
+  if (volSlider) {
+    volSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value) / 100;
+      sound.setVolume(val);
+    });
+  }
+}
+
 function init() {
   const canvas = document.getElementById('astrolabe-canvas');
   if (canvas) {
@@ -444,6 +473,7 @@ function init() {
 
   bindDifficultyButtons();
   bindActionButtons();
+  bindAudioControls();
 }
 
 document.addEventListener('DOMContentLoaded', init);
