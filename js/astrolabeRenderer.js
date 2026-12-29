@@ -31,6 +31,7 @@ export class AstrolabeRenderer {
     this.ctx = canvas.getContext('2d');
     this.rings = [];
     this.hydraHeadsList = [];
+    this.shieldState = null;
     this.selectedRingIndex = 0;
     this.hydraHeads = 3;
     this.onFrame = null;
@@ -91,6 +92,13 @@ export class AstrolabeRenderer {
    */
   setHydraHeadsList(heads) {
     this.hydraHeadsList = heads || [];
+  }
+
+  /**
+   * @param {Object} shieldState
+   */
+  setShieldState(shieldState) {
+    this.shieldState = shieldState;
   }
 
   /**
@@ -189,6 +197,7 @@ export class AstrolabeRenderer {
     this.drawTargetBeacons(cx, cy, maxRadius);
     this.drawConcentricRings(cx, cy, maxRadius);
     this.drawOrbitingHydraHeads(cx, cy, maxRadius * 1.07);
+    this.drawAstralShieldAndFlash(cx, cy, maxRadius);
     this.drawHydraCore(cx, cy, maxRadius * 0.22);
   }
 
@@ -499,6 +508,37 @@ export class AstrolabeRenderer {
 
       ctx.restore();
     });
+  }
+
+  drawAstralShieldAndFlash(cx, cy, maxRadius) {
+    const { ctx, shieldState, width, height } = this;
+    if (!shieldState) return;
+
+    if (shieldState.shieldActive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxRadius * 0.27, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(92, 225, 230, 0.14)';
+      ctx.strokeStyle = '#5ce1e6';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#5ce1e6';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (shieldState.strikeFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 92, 122, ${shieldState.strikeFlash * 0.45})`;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    } else if (shieldState.blockFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(92, 225, 230, ${shieldState.blockFlash * 0.3})`;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
   }
 
   drawHydraCore(cx, cy, coreRadius) {

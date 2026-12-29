@@ -39,16 +39,19 @@ export class HydraManager {
 
   /**
    * Updates head orbit, charge, and silenced state each frame.
+   * Returns the number of Hydra strikes unleashed this frame.
    * @param {number} dt Seconds since last frame
    * @param {Array} rings
+   * @returns {number} strikesCount
    */
   update(dt, rings) {
-    if (!this.heads.length || !rings.length) return;
+    if (!this.heads.length || !rings.length) return 0;
 
     const rate = CHARGE_RATES[this.difficulty] || 5;
     const alignedFlags = rings.map((r) => isRingAligned(r));
     const alignedCount = alignedFlags.filter(Boolean).length;
     const allAligned = alignedCount === rings.length;
+    let strikes = 0;
 
     this.heads.forEach((head, idx) => {
       head.orbitAngle = (head.orbitAngle + head.orbitSpeed * dt) % 360;
@@ -61,9 +64,17 @@ export class HydraManager {
         head.status = head.charge <= 1 ? 'silenced' : 'dormant';
       } else {
         head.charge = Math.min(100, head.charge + rate * dt);
-        head.status = head.charge >= 99 ? 'charged' : 'awakening';
+        if (head.charge >= 100) {
+          strikes += 1;
+          head.charge = 25;
+          head.status = 'awakening';
+        } else {
+          head.status = head.charge >= 80 ? 'charged' : 'awakening';
+        }
       }
     });
+
+    return strikes;
   }
 
   /**
