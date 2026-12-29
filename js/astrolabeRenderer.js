@@ -29,8 +29,10 @@ export class AstrolabeRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.rings = [];
+    this.hydraHeadsList = [];
     this.selectedRingIndex = 0;
     this.hydraHeads = 3;
+    this.onFrame = null;
     this.rafId = null;
     this.time = 0;
 
@@ -83,6 +85,20 @@ export class AstrolabeRenderer {
     this.hydraHeads = Math.max(1, count);
   }
 
+  /**
+   * @param {Array} heads
+   */
+  setHydraHeadsList(heads) {
+    this.hydraHeadsList = heads || [];
+  }
+
+  /**
+   * @param {(dt: number) => void} callback
+   */
+  setOnFrame(callback) {
+    this.onFrame = callback;
+  }
+
   start() {
     if (this.rafId !== null) return;
     let last = performance.now();
@@ -103,6 +119,10 @@ export class AstrolabeRenderer {
             ring.angle = ((ring.angle + Math.sign(diff) * maxDelta) % 360 + 360) % 360;
           }
         }
+      }
+
+      if (this.onFrame) {
+        this.onFrame(dt);
       }
 
       this.render();
@@ -166,6 +186,7 @@ export class AstrolabeRenderer {
     this.drawConstellationMarkers(cx, cy, maxRadius * 0.91);
     this.drawTargetBeacons(cx, cy, maxRadius);
     this.drawConcentricRings(cx, cy, maxRadius);
+    this.drawOrbitingHydraHeads(cx, cy, maxRadius * 1.07);
     this.drawHydraCore(cx, cy, maxRadius * 0.22);
   }
 
@@ -359,6 +380,57 @@ export class AstrolabeRenderer {
       ctx.arc(0, -r, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = '#f5c451';
       ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  drawOrbitingHydraHeads(cx, cy, orbitRadius) {
+    const { ctx, hydraHeadsList, time } = this;
+    if (!hydraHeadsList.length) return;
+
+    hydraHeadsList.forEach((head) => {
+      const rad = ((head.orbitAngle - 90) * Math.PI) / 180;
+      const hx = cx + Math.cos(rad) * orbitRadius;
+      const hy = cy + Math.sin(rad) * orbitRadius;
+      const silenced = head.status === 'silenced';
+      const charged = head.status === 'charged';
+      const pulse = charged ? 1 + Math.sin(time * 8) * 0.16 : 1;
+
+      ctx.save();
+      ctx.translate(hx, hy);
+
+      // Charge progress arc around the head
+      if (!silenced && head.charge > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * head.charge) / 100);
+        ctx.strokeStyle = charged ? '#ff5c7a' : '#f5c451';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+
+      // Serpent head diamond/emblem
+      ctx.beginPath();
+      const size = 7.5 * pulse;
+      ctx.moveTo(0, -size);
+      ctx.lineTo(size * 0.85, 0);
+      ctx.lineTo(0, size * 0.85);
+      ctx.lineTo(-size * 0.85, 0);
+      ctx.closePath();
+
+      ctx.fillStyle = silenced
+        ? 'rgba(52, 211, 153, 0.22)'
+        : charged
+          ? 'rgba(255, 92, 122, 0.85)'
+          : 'rgba(255, 92, 122, 0.45)';
+      ctx.strokeStyle = silenced ? '#34d399' : '#ff5c7a';
+      ctx.lineWidth = 1.6;
+      if (!silenced) {
+        ctx.shadowColor = '#ff5c7a';
+        ctx.shadowBlur = charged ? 14 : 7;
+      }
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     });

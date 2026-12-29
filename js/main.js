@@ -1,11 +1,12 @@
 /**
- * Hydra Astrolabe - Phase 5 Bootstrap
+ * Hydra Astrolabe - Phase 6 Bootstrap
  */
 
 import { AstrolabeRenderer } from './astrolabeRenderer.js';
 import { DIFFICULTIES, getDifficultyConfig } from './difficulty.js';
 import { RingControls } from './controls.js';
 import { generatePuzzle, countAlignedRings, isRingAligned } from './puzzleGenerator.js';
+import { HydraManager } from './hydraManager.js';
 
 const state = {
   difficulty: 'easy',
@@ -14,12 +15,13 @@ const state = {
   score: 0,
   moves: 0,
   timeLeft: 120,
-  phase: 5,
+  phase: 6,
   selectedRing: 0,
   rings: [],
 };
 
 let renderer = null;
+const hydra = new HydraManager();
 
 function selectRing(index) {
   if (index < 0 || index >= state.rings.length) return;
@@ -37,6 +39,7 @@ function rotateRingStep(index, deltaDeg) {
 
   ring.desiredAngle = ((ring.desiredAngle + deltaDeg) % 360 + 360) % 360;
   state.moves += 1;
+  hydra.onMove(state.rings);
   renderRingSelector();
   updateHUD();
 }
@@ -68,9 +71,12 @@ function applyDifficulty(difficultyKey) {
   state.selectedRing = 0;
   state.rings = puzzle.rings;
 
+  hydra.reset(cfg.id, cfg.hydraHeads);
+
   if (renderer) {
     renderer.setRings(state.rings);
     renderer.setHydraHeads(cfg.hydraHeads);
+    renderer.setHydraHeadsList(hydra.heads);
     renderer.setSelectedRing(0);
   }
 
@@ -82,12 +88,14 @@ function updateHUD() {
   const cfg = getDifficultyConfig(state.difficulty);
   const alignedCount = countAlignedRings(state.rings);
   const allAligned = alignedCount === state.rings.length && state.rings.length > 0;
+  const activeHeads = hydra.getActiveCount();
+  const maxCharge = hydra.getMaxCharge();
 
   document.getElementById('hud-difficulty').textContent = cfg.label;
   document.getElementById('hud-score').textContent = String(state.score);
   document.getElementById('hud-moves').textContent = `${state.moves} / ${cfg.moveLimit}`;
   document.getElementById('hud-time').textContent = `${state.timeLeft}s`;
-  document.getElementById('hud-heads').textContent = String(cfg.hydraHeads);
+  document.getElementById('hud-heads').textContent = `${activeHeads} / ${cfg.hydraHeads}`;
   document.getElementById('hud-phase').textContent = `${state.phase} / 22`;
 
   const ccwBtn = document.getElementById('btn-rotate-ccw');
@@ -96,8 +104,8 @@ function updateHUD() {
   if (cwBtn) cwBtn.textContent = `+${cfg.rotationStep}° ↻`;
 
   document.getElementById('status-message').textContent = allAligned
-    ? `Phase 5 — ${state.constellationName} ALIGNED! (${alignedCount}/${state.rings.length})`
-    : `Phase 5 — ${cfg.label} | ${state.constellationName} | Aligned: ${alignedCount}/${state.rings.length}`;
+    ? `Phase 6 — ${state.constellationName} ALIGNED! All Hydra heads silenced!`
+    : `Phase 6 — ${cfg.label} | Aligned: ${alignedCount}/${state.rings.length} | Hydra Threat: ${maxCharge}%`;
 }
 
 function bindDifficultyButtons() {
@@ -144,6 +152,17 @@ function init() {
   if (canvas) {
     renderer = new AstrolabeRenderer(canvas);
     applyDifficulty(state.difficulty);
+
+    let hudAccum = 0;
+    renderer.setOnFrame((dt) => {
+      hydra.update(dt, state.rings);
+      hudAccum += dt;
+      if (hudAccum >= 0.25) {
+        hudAccum = 0;
+        updateHUD();
+      }
+    });
+
     renderer.start();
 
     new RingControls({
