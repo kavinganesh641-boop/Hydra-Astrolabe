@@ -15,9 +15,16 @@ import { SoundEngine } from './soundEngine.js';
 import { getAlignmentHint, bindTutorialModal } from './tutorial.js';
 import { loadRecords, recordVictory, resetRecords } from './storage.js';
 import { ACHIEVEMENTS, loadUnlockedAchievements, evaluateAchievements } from './achievements.js';
+import {
+  generateDailyPuzzle,
+  loadDailyState,
+  isDailyCompletedToday,
+  markDailyCompleted,
+} from './dailyChallenge.js';
 
 const state = {
   difficulty: 'easy',
+  dailyMode: false,
   level: 1,
   waveProfile: getWaveProfile('easy', 1),
   constellationName: "Hydra's Fang",
@@ -26,7 +33,7 @@ const state = {
   moves: 0,
   relicsUsed: 0,
   timeLeft: 120,
-  phase: 17,
+  phase: 18,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -141,6 +148,12 @@ function checkRoundOutcome() {
     });
     newlyUnlocked.forEach((badge) => showAchievementToast(badge));
 
+    if (state.dailyMode) {
+      const daily = markDailyCompleted();
+      showToastText(`📅 Daily Challenge Cleared! Streak: 🔥 ${daily.streak}`);
+      updateDailyButtonLabel();
+    }
+
     const banner = document.getElementById('victory-banner');
     const subtitle = document.getElementById('victory-subtitle');
     if (banner) banner.classList.remove('hidden');
@@ -185,6 +198,7 @@ function applyDifficulty(difficultyKey, advanceLevel = false) {
   const puzzle = generatePuzzle(cfg.id, state.level, wave.coupledPair);
 
   state.difficulty = cfg.id;
+  state.dailyMode = false;
   state.waveProfile = wave;
   state.constellationName = puzzle.constellationName;
   state.moves = 0;
@@ -290,19 +304,76 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 17 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 18 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 17 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 18 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 17 — Lv ${state.level} (${state.waveProfile.modifierLabel}) | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 18 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`;
   }
+}
+
+function applyDailyChallenge() {
+  const cfg = getDifficultyConfig('medium');
+  const daily = generateDailyPuzzle();
+
+  state.difficulty = 'medium';
+  state.dailyMode = true;
+  state.level = 1;
+  state.waveProfile = getWaveProfile('medium', 1);
+  state.constellationName = daily.constellationName;
+  state.moves = 0;
+  state.relicsUsed = 0;
+  state.timeLeft = cfg.timeLimit;
+  state.selectedRing = 0;
+  state.victory = false;
+  state.gameOver = false;
+  state.gameOverReason = '';
+  state.rings = daily.rings;
+
+  hydra.reset('medium', cfg.hydraHeads);
+  shield.reset();
+  powerUps.reset('medium');
+
+  const vBanner = document.getElementById('victory-banner');
+  const goBanner = document.getElementById('gameover-banner');
+  if (vBanner) vBanner.classList.add('hidden');
+  if (goBanner) goBanner.classList.add('hidden');
+
+  if (renderer) {
+    renderer.setRings(state.rings);
+    renderer.setHydraHeads(cfg.hydraHeads);
+    renderer.setHydraHeadsList(hydra.heads);
+    renderer.setShieldState(shield);
+    renderer.setSelectedRing(0);
+  }
+
+  renderRingSelector();
+  updateHUD();
+}
+
+function updateDailyButtonLabel() {
+  const dailyBtn = document.getElementById('btn-daily');
+  if (!dailyBtn) return;
+  const { streak } = loadDailyState();
+  const done = isDailyCompletedToday();
+  dailyBtn.textContent = done
+    ? `📅 Daily ✓ (🔥 ${streak})`
+    : streak > 0
+      ? `📅 Daily (🔥 ${streak})`
+      : '📅 Daily';
 }
 
 function bindDifficultyButtons() {
   const buttons = document.querySelectorAll('.diff-btn');
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.id === 'btn-daily') {
+        buttons.forEach((b) => b.classList.toggle('active', b === btn));
+        applyDailyChallenge();
+        return;
+      }
+
       const selected = btn.dataset.difficulty;
       if (!selected || !DIFFICULTIES[selected]) return;
 
@@ -313,6 +384,7 @@ function bindDifficultyButtons() {
       applyDifficulty(selected);
     });
   });
+  updateDailyButtonLabel();
 }
 
 function bindActionButtons() {
@@ -509,14 +581,18 @@ function bindLeaderboardModal() {
   });
 }
 
-function showAchievementToast(badge) {
+function showToastText(text) {
   const container = document.getElementById('toast-container');
   if (!container) return;
   const toast = document.createElement('div');
   toast.className = 'toast';
-  toast.textContent = `${badge.icon} Achievement Unlocked: ${badge.title}`;
+  toast.textContent = text;
   container.appendChild(toast);
   window.setTimeout(() => toast.remove(), 3800);
+}
+
+function showAchievementToast(badge) {
+  showToastText(`${badge.icon} Achievement Unlocked: ${badge.title}`);
 }
 
 function renderCodex() {
