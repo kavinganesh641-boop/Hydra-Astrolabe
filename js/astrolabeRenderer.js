@@ -54,8 +54,8 @@ export class AstrolabeRenderer {
 
     const rect = parent.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(300, Math.floor(rect.width));
-    const height = Math.max(380, Math.floor(rect.height));
+    const width = Math.max(280, Math.floor(rect.width));
+    const height = Math.max(300, Math.floor(rect.height));
 
     this.canvas.width = width * dpr;
     this.canvas.height = height * dpr;
@@ -65,7 +65,7 @@ export class AstrolabeRenderer {
     this.height = height;
     this.cx = width / 2;
     this.cy = height / 2;
-    this.maxRadius = Math.min(width, height) * 0.43;
+    this.maxRadius = Math.min(width, height) * 0.4;
   }
 
   /**
@@ -170,7 +170,7 @@ export class AstrolabeRenderer {
    * @param {number} x
    * @param {number} y
    */
-  hitTestRing(x, y) {
+  hitTestRing(x, y, extraTolerance = 0) {
     const dist = Math.hypot(x - this.cx, y - this.cy);
     let bestIdx = -1;
     let bestDiff = Infinity;
@@ -184,7 +184,7 @@ export class AstrolabeRenderer {
       }
     }
 
-    const threshold = Math.max(18, this.maxRadius * 0.09);
+    const threshold = Math.max(18, this.maxRadius * 0.09) + extraTolerance;
     return bestDiff <= threshold ? bestIdx : -1;
   }
 

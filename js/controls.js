@@ -45,7 +45,8 @@ export class RingControls {
   bindPointer() {
     this.canvas.addEventListener('pointerdown', (e) => {
       const { x, y } = this.getCanvasCoords(e);
-      const hitIdx = this.renderer.hitTestRing(x, y);
+      const extraTolerance = e.pointerType === 'touch' ? 14 : 0;
+      const hitIdx = this.renderer.hitTestRing(x, y, extraTolerance);
       if (hitIdx === -1) return;
 
       this.onSelectRing(hitIdx);

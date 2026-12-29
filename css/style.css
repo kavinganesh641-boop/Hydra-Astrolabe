@@ -202,6 +202,8 @@ body {
   height: 100%;
   display: block;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .controls-bar {
@@ -598,8 +600,73 @@ body {
   color: var(--text-muted);
 }
 
+@media (max-width: 900px) {
+  .app-shell {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .top-bar {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .brand {
+    justify-content: center;
+  }
+
+  .difficulty-selector,
+  .audio-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 640px) {
+  .app-shell {
+    padding: 0.75rem;
+    gap: 0.8rem;
+  }
+
   .hud-panel {
     grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+
+  .hud-stat {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .astrolabe-viewport {
+    min-height: 330px;
+  }
+
+  .diff-btn,
+  .ctrl-btn,
+  .ring-pill,
+  .audio-btn {
+    min-height: 44px;
+  }
+
+  .controls-bar,
+  .relics-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
+  }
+
+  .rotate-actions,
+  .relics-actions,
+  .ring-selector {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .victory-banner {
+    width: calc(100% - 1.5rem);
+    flex-direction: column;
+    text-align: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
   }
 }

@@ -33,7 +33,7 @@ const state = {
   moves: 0,
   relicsUsed: 0,
   timeLeft: 120,
-  phase: 18,
+  phase: 19,
   selectedRing: 0,
   victory: false,
   gameOver: false,
@@ -304,12 +304,12 @@ function updateHUD() {
 
   const statusEl = document.getElementById('status-message');
   if (state.victory) {
-    statusEl.textContent = `Phase 18 — Lv ${state.level} ${state.constellationName} CLEARED!`;
+    statusEl.textContent = `Phase 19 — Lv ${state.level} ${state.constellationName} CLEARED!`;
   } else if (state.gameOver) {
-    statusEl.textContent = `Phase 18 — GAME OVER: ${state.gameOverReason}`;
+    statusEl.textContent = `Phase 19 — GAME OVER: ${state.gameOverReason}`;
   } else {
     statusEl.textContent =
-      `Phase 18 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`;
+      `Phase 19 — ${state.dailyMode ? 'Daily Challenge' : `Lv ${state.level} (${state.waveProfile.modifierLabel})`} | Beams: ${alignedCount}/${state.rings.length}`;
   }
 }
 
